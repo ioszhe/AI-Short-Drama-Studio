@@ -886,7 +886,6 @@ onMounted(async () => {
         </p>
       </div>
       <div class="head-actions">
-        <GradientButton type="ghost" @click="router.push('/')">返回首页</GradientButton>
         <GradientButton v-if="detailOpen" type="ghost" @click="backToLibrary">返回剧本列表</GradientButton>
         <GradientButton type="ghost" @click="router.push('/drafts')">资源库</GradientButton>
         <GradientButton type="secondary" title="支持 Markdown、TXT、README 和 Word" @click="importScript">

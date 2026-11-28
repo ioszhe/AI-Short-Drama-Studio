@@ -10,7 +10,7 @@
  */
 
 import { getAIMode } from './client'
-import { getImageConfig } from './runtime'
+import { getImageConfig, getAutoImageConfig } from './runtime'
 import { generateMockImage } from './mock'
 import {
   httpCustomImageGenerate,
@@ -64,7 +64,9 @@ function imageConfig(modelOverride?: string) {
 }
 
 async function realCustomOrComfy(input: ImageGenInput): Promise<ImageGenOutput> {
-  const cfg = imageConfig(input.model)
+  // 按参考图数量自动选 H3 r2i 档位（1~7 张），省显存、避免空槽占资源。
+  const cfg = getAutoImageConfig(input.referenceImages?.length || 0, input.model)
+  log(`→ 自动选档：${input.referenceImages?.length || 0} 张参考图 → ${cfg.model}`)
   const adapterType = resolveImageAdapter(cfg)
   const prompt = withGptImageQuality(buildPrompt(input, Boolean(input.referenceImages?.length)), cfg.model)
   if (adapterType === 'http-custom') {
@@ -91,18 +93,22 @@ async function realCustomOrComfy(input: ImageGenInput): Promise<ImageGenOutput> 
   }
   if (adapterType === 'comfyui-prompt' || adapterType === 'comfyui-workflow') {
     log(`→ ComfyUI 生图 · ${adapterType}`)
-    let imageDataUrl: string | undefined
-    if (input.referenceImages?.[0]) {
-      imageDataUrl = await blobToDataUri(input.referenceImages[0])
-    }
+    // 参考图要全部传给工作流（如 r2i 有多图槽位），不能只取第一张。
+    // 第一张走 imageDataUrl，其余走 referenceImageDataUrls，避免首图重复。
+    const imageDataUrls = await Promise.all(
+      (input.referenceImages || []).map((blob) => blobToDataUri(blob))
+    )
     const { blob, mimeType } = await comfyPromptGenerate({
       baseUrl: cfg.baseUrl,
       apiKey: cfg.apiKey,
       prompt,
-      imageDataUrl,
+      imageDataUrl: imageDataUrls[0],
+      referenceImageDataUrls: imageDataUrls.slice(1),
       adapter: cfg.adapter,
       signal: input.signal,
-      kind: 'image'
+      kind: 'image',
+      width: input.width,
+      height: input.height
     })
     return { blob, mimeType, prompt: input.prompt }
   }

@@ -188,3 +188,61 @@ export function imageModelForProject(pipelineMode?: string) {
   if (selected) return selected
   return pipelineMode === 'remake' ? getRemakeImageModel() : undefined
 }
+
+/**
+ * 按参考图数量自动选择 H3 生图档位。
+ * 仅当当前激活的图片接入属于 r2i 系列（原版 svc_mwuh7ce2_htup 或 1~7 档）时生效，
+ * 其它接入原样返回。0 张 → 文生图(t2i)档；1~7 张 → svc_h3_r2i_{n}img。
+ */
+export function getAutoImageConfig(refCount: number, modelOverride?: string) {
+  const base = getImageConfig()
+  const settings = pick()
+  const activeId = settings?.activeImageId
+  if (!activeId) return base
+  const isR2i = activeId === 'svc_mwuh7ce2_htup' || /^svc_h3_r2i_\dimg$/.test(activeId)
+  if (!isR2i) return base
+  const toConfig = (profile: any) => ({
+    baseUrl: (profile.baseUrl || '').trim().replace(/\/+$/, '') || base.baseUrl,
+    apiKey: profile.apiKey || base.apiKey,
+    model: modelOverride?.trim() || profile.model || base.model,
+    adapter: profile.adapter || base.adapter,
+    provider: profile.provider || base.provider,
+    options: profile.options || base.options
+  })
+  // 没有参考图 → 文生图档，避免用空图槽的 r2i_1img 白占资源
+  if (!refCount || refCount <= 0) {
+    const t2i: any =
+      settings?.images?.find((p: any) => p?.id === 'svc_mwudvmux_eyrp') ||
+      settings?.images?.find((p: any) => /t2i|文生图/i.test(`${p?.id || ''} ${p?.name || ''}`))
+    return t2i ? toConfig(t2i) : base
+  }
+  const n = Math.min(7, Math.max(1, refCount))
+  const targetId = `svc_h3_r2i_${n}img`
+  const profile: any = settings?.images?.find((p: any) => p?.id === targetId)
+  if (!profile) return base
+  return toConfig(profile)
+}
+
+/**
+ * 按参考图数量自动选择 H3 r2v 生视频档位，返回对应 profile id。
+ * 仅当当前视频接入属于 r2v 系列（原版 vid_mwugcz70_xuwh 或 1~7 档）时生效，
+ * 其它接入原样返回当前 id。参考图数 clamp 到 1~7，映射到 vid_h3_r2v_{n}img。
+ */
+export function getAutoVideoProfileId(refCount: number, currentId?: string): string | undefined {
+  const settings = pick()
+  // 未锁定接入时，按默认激活的视频接入判断是否属于 r2v 系列
+  const effectiveId = currentId || settings?.activeVideoId
+  if (!effectiveId) return currentId
+  const isR2v = effectiveId === 'vid_mwugcz70_xuwh' || /^vid_h3_r2v_\dimg$/.test(effectiveId)
+  if (!isR2v) return currentId
+  // 没有参考图（含首图）→ 文生视频(t2v)档
+  if (!refCount || refCount <= 0) {
+    const t2v: any =
+      settings?.videos?.find((p: any) => p?.id === 'vid_mwufyl59_49fa') ||
+      settings?.videos?.find((p: any) => /t2v|文生视频/i.test(`${p?.id || ''} ${p?.name || ''}`))
+    return t2v?.id || currentId
+  }
+  const n = Math.min(7, Math.max(1, refCount))
+  const targetId = `vid_h3_r2v_${n}img`
+  return settings?.videos?.some((p: any) => p?.id === targetId) ? targetId : currentId
+}

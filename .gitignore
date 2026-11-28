@@ -34,3 +34,6 @@ public/ffmpeg/ffmpeg-core.wasm
 public/ffmpeg/ffmpeg-core.worker.js
 src/assets/ffmpeg/ffmpeg-core.esm.js
 src/assets/ffmpeg/ffmpeg-core.wasm
+/.dsh
+/scripts
+

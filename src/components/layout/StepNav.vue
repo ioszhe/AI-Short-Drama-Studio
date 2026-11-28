@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { computed } from 'vue'
 import { workflowSteps } from '@/router'
 import { useProjectStore } from '@/stores'
+import HomeIcon from '@/components/common/HomeIcon.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -63,6 +64,11 @@ const progress = computed(() =>
 
 <template>
   <aside class="stepnav">
+    <button type="button" class="back-canvas" @click="router.push('/studio')">
+      <HomeIcon name="canvas" :size="18" />
+      <span>返回画布</span>
+    </button>
+
     <div class="nav-head">
       <div class="nav-title">
         <span class="nav-kicker">制作流程</span>
@@ -115,6 +121,27 @@ const progress = computed(() =>
   border-right: 1px solid var(--color-border);
   background: var(--color-bg-1);
   overflow-y: auto;
+}
+
+.back-canvas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-2);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.back-canvas:hover {
+  background: rgba(126, 180, 255, 0.12);
+  color: var(--color-text-1);
 }
 
 /* ── 顶部进度 ── */

@@ -796,8 +796,8 @@ export async function runSetupAgentTurn(
     ],
     jsonMode: true,
     temperature: 0.2,
-    maxTokens: looksLikeDocs ? 4000 : 1800,
-    timeoutMs: 5 * 60_000,
+    maxTokens: looksLikeDocs ? 8192 : 8192,
+    timeoutMs: 3_600_000,
     signal
   })
 

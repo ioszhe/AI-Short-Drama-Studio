@@ -110,7 +110,7 @@ ${(opts.shot.visualPrompt || '').slice(0, 400)}`
       ],
       jsonMode: true,
       temperature: 0.7,
-      maxTokens: 1600,
+      maxTokens: 8192,
       signal: opts.signal
     })
     const parsed = parseJsonRobust(resp.content) as { videoPrompt?: string }

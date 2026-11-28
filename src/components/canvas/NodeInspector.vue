@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { useProjectStore, useAssetsStore, useToastStore, useSettingsStore } from '@/stores'
 import { llmChoiceKey, llmModelGroups, parseLlmChoiceKey } from '@/stores/settings'
-import { runCanvasNode, runScriptNode, rewriteShotPerformance, optimizeShotVideoPrompt, optimizeFreeformVideoPrompt, isFl2vaChainActive, regenerateShotFrame } from '@/services/canvas/runner'
+import { runCanvasNode, runScriptNode, rewriteShotPerformance, optimizeShotVideoPrompt, optimizeFreeformVideoPrompt, optimizeFreeformImagePrompt, optimizeEntityImagePrompt, isFl2vaChainActive, regenerateShotFrame } from '@/services/canvas/runner'
+import { isH3ImageProfile } from '@/services/ai/h3ImagePrompt'
 import { isNodeRunning } from '@/services/canvas/jobs'
 import { effectiveShotAudioMode, needsExternalTts } from '@/utils/shot'
 import { applyShotVideoModel, applyShotVideoProfile } from '@/services/canvas/videoModel'
@@ -350,6 +351,12 @@ const isH3Video = computed(
   () =>
     (props.node?.type === 'shotVideo' || props.node?.type === 'videoGen') &&
     videoModel.value !== 'wan-prime'
+)
+const ENTITY_IMAGE_TYPES = ['subject', 'prop', 'sceneProps', 'scene', 'shotBoard', 'shotImage'] as const
+const isEntityImageNode = computed(() => ENTITY_IMAGE_TYPES.includes(props.node?.type as any))
+const isH3Image = computed(
+  () => isH3ImageProfile(settings.config.activeImageId, settings.config.images) &&
+    (props.node?.type === 'imageGen' || isEntityImageNode.value)
 )
 const h3GenMode = computed({
   get: () =>
@@ -739,6 +746,10 @@ async function optimizeVideoPrompt() {
   try {
     if (props.node?.type === 'videoGen') {
       await optimizeFreeformVideoPrompt(props.node.id)
+    } else if (props.node?.type === 'imageGen') {
+      await optimizeFreeformImagePrompt(props.node.id)
+    } else if (isEntityImageNode.value && props.node) {
+      await optimizeEntityImagePrompt(props.node.id)
     } else if (shot.value) {
       await optimizeShotVideoPrompt(shot.value)
     } else {
@@ -891,7 +902,10 @@ async function optimizeVideoPrompt() {
         <label>实际出图提示词</label>
         <div class="lab-row">
           <p class="hint">纯白背景，正面、侧面、背面、细节。框里是什么就发什么。</p>
-          <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          <span class="prompt-tools">
+            <button v-if="isH3Image" class="link" type="button" :disabled="optimizingPrompt || running" @click="optimizeVideoPrompt">{{ optimizingPrompt ? '优化中…' : '优化提示词' }}</button>
+            <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          </span>
         </div>
         <textarea
           rows="12"
@@ -910,7 +924,10 @@ async function optimizeVideoPrompt() {
         <label>实际出图提示词</label>
         <div class="lab-row">
           <p class="hint">框里是什么就发什么。换风格：改画风那几句，或先在剧本节点改画面风格，再点重铺。</p>
-          <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          <span class="prompt-tools">
+            <button v-if="isH3Image" class="link" type="button" :disabled="optimizingPrompt || running" @click="optimizeVideoPrompt">{{ optimizingPrompt ? '优化中…' : '优化提示词' }}</button>
+            <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          </span>
         </div>
         <textarea
           rows="16"
@@ -924,7 +941,10 @@ async function optimizeVideoPrompt() {
         <label>实际出图提示词</label>
         <div class="lab-row">
           <p class="hint">框里是什么就发什么。</p>
-          <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          <span class="prompt-tools">
+            <button v-if="isH3Image" class="link" type="button" :disabled="optimizingPrompt || running" @click="optimizeVideoPrompt">{{ optimizingPrompt ? '优化中…' : '优化提示词' }}</button>
+            <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          </span>
         </div>
         <textarea
           rows="16"
@@ -938,7 +958,10 @@ async function optimizeVideoPrompt() {
         <label>实际出图提示词</label>
         <div class="lab-row">
           <p class="hint">框里是什么就发什么。</p>
-          <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          <span class="prompt-tools">
+            <button v-if="isH3Image" class="link" type="button" :disabled="optimizingPrompt || running" @click="optimizeVideoPrompt">{{ optimizingPrompt ? '优化中…' : '优化提示词' }}</button>
+            <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          </span>
         </div>
         <textarea
           rows="16"
@@ -972,7 +995,10 @@ async function optimizeVideoPrompt() {
         <label>实际出图提示词</label>
         <div class="lab-row">
           <p class="hint">框里是什么就发什么。</p>
-          <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          <span class="prompt-tools">
+            <button v-if="isH3Image" class="link" type="button" :disabled="optimizingPrompt || running" @click="optimizeVideoPrompt">{{ optimizingPrompt ? '优化中…' : '优化提示词' }}</button>
+            <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          </span>
         </div>
         <textarea
           rows="16"
@@ -985,7 +1011,10 @@ async function optimizeVideoPrompt() {
       <template v-else-if="node.type === 'shotImage' && shot">
         <div class="lab-row">
           <label>实际出图提示词</label>
-          <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          <span class="prompt-tools">
+            <button v-if="isH3Image" class="link" type="button" :disabled="optimizingPrompt || running" @click="optimizeVideoPrompt">{{ optimizingPrompt ? '优化中…' : '优化提示词' }}</button>
+            <button class="link" type="button" @click="rebuildPrompt">按这个画风重铺</button>
+          </span>
         </div>
         <p class="hint">下面就是发给出图接口的全文。改完原样发送。</p>
         <textarea
@@ -1101,6 +1130,27 @@ async function optimizeVideoPrompt() {
         v-else-if="node.type === 'subject' || node.type === 'prop' || node.type === 'sceneProps' || node.type === 'scene'"
         v-model:extra-ids="extraRefIds"
       />
+      <template v-if="node.type === 'imageGen'">
+        <div class="lab-row">
+          <label>实际出图提示词</label>
+          <button
+            v-if="isH3Image"
+            class="link"
+            type="button"
+            :disabled="optimizingPrompt || running"
+            @click="optimizeVideoPrompt"
+          >
+            {{ optimizingPrompt ? '优化中…' : '优化提示词' }}
+          </button>
+        </div>
+        <p v-if="isH3Image" class="hint">优化按这个框里的原文改写成 H3 Image 英文静帧稿，用 &lt;Picture N&gt; 锁定参考图。</p>
+        <textarea
+          rows="12"
+          :value="node.data.prompt ?? ''"
+          placeholder="写图片提示词，描述画面、人物和场景。"
+          @input="project.setCanvasNodePrompt(node.id, ($event.target as HTMLTextAreaElement).value)"
+        />
+      </template>
       <template v-if="node.type === 'videoGen'">
         <div class="lab-row">
           <label>实际出视频提示词</label>
@@ -1407,6 +1457,12 @@ async function optimizeVideoPrompt() {
 }
 .lab-actions {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.prompt-tools {
+  display: inline-flex;
   align-items: center;
   gap: 10px;
   flex-shrink: 0;

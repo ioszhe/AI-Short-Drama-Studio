@@ -146,7 +146,7 @@ async function askOnce(
   return callLLM({
     jsonMode: true,
     temperature: extra ? 0.2 : 0.35,
-    maxTokens: 5000,
+    maxTokens: 8192,
     signal: input.signal,
     messages: [
       { role: 'system', content: formatRules(input, current) },

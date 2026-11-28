@@ -37,7 +37,7 @@ export async function editSelectedCanvasText(text: string, node: CanvasNode, sig
     signal,
     temperature: 0.4,
     disableThinking: true,
-    timeoutMs: 120_000,
+    timeoutMs: 3_600_000,
     messages: [
       {
         role: 'system',

@@ -1,0 +1,1567 @@
+{
+  "theme": "dark",
+  "aiMode": "real",
+  "debug": false,
+  "defaultAspectRatio": "16:9",
+  "autoSaveInterval": 0,
+  "llm": {
+    "baseUrl": "http://127.0.0.1:5173/__proxy/ark/api/plan/v3",
+    "apiKey": "__REPLACE_WITH_ARK_KEY__",
+    "model": "doubao-seed-2.1-lite",
+    "models": [
+      "doubao-seed-2.1-lite",
+      "glm-5.3-flash",
+      "kimi-k2.8-preview"
+    ],
+    "provider": "volcengine"
+  },
+  "llms": [
+    {
+      "id": "svc_mwue845c_lay0",
+      "name": "ark.cn-beijing.volces.com",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/ark/api/plan/v3",
+      "apiKey": "__REPLACE_WITH_ARK_KEY__",
+      "model": "doubao-seed-2.1-lite",
+      "models": [
+        "doubao-seed-2.1-lite",
+        "glm-5.3-flash",
+        "kimi-k2.8-preview"
+      ],
+      "provider": "volcengine"
+    },
+    {
+      "id": "svc_mwumz677_adze",
+      "name": "DeepSeek",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/deepseek",
+      "apiKey": "__REPLACE_WITH_DEEPSEEK_KEY__",
+      "model": "deepseek-v4-flash",
+      "models": [
+        "deepseek-v4-flash"
+      ],
+      "provider": "deepseek"
+    }
+  ],
+  "activeLlmId": "svc_mwue845c_lay0",
+  "vision": {
+    "baseUrl": "http://127.0.0.1:5173/__proxy/dashscope/compatible-mode/v1",
+    "apiKey": "",
+    "model": "qwen-vl-max",
+    "models": [
+      "qwen-vl-max",
+      "qwen-vl-plus",
+      "gpt-4o"
+    ]
+  },
+  "visions": [
+    {
+      "id": "vis_mwudshui_hfwi",
+      "name": "默认视觉",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/dashscope/compatible-mode/v1",
+      "apiKey": "",
+      "model": "qwen-vl-max",
+      "models": [
+        "qwen-vl-max",
+        "qwen-vl-plus",
+        "gpt-4o"
+      ]
+    }
+  ],
+  "activeVisionId": "vis_mwudshui_hfwi",
+  "visionEnabled": false,
+  "image": {
+    "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+    "apiKey": "",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/6_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0],\"images.image_2\":[\"69\",0],\"images.image_3\":[\"70\",0],\"images.image_4\":[\"71\",0],\"images.image_5\":[\"72\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"69\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"70\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"71\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"72\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "规则兜底识别（助手分析未生效）",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "64",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "69",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "70",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "71",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "72",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  },
+  "images": [
+    {
+      "id": "img_mwudshui_a4dr",
+      "name": "默认生图",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/ark/api/v3",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "doubao-seedream-4-0-250828",
+      "models": [
+        "doubao-seedream-4-0-250828",
+        "gpt-image-1",
+        "dall-e-3",
+        "qwen-image-plus"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/t2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"生成一个美女\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"H3 prompt · edit\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"68\":{\"inputs\":{\"value\":\"Replace the main person in <Picture 1> with the character shown in <Picture 2>. Keep the exact same pose, gestures and facial expression as in <Picture 1> — do not change any action, posture or expression. Preserve the original position, framing, lighting, background and all other elements. Transfer only the reference character's face, hair, costume and visual style. Match the source perspective and composition exactly.\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"H3 prompt · Who to replace\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "unknown",
+          "summary": "未识别到可注入的输入节点",
+          "bindings": [
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795508861893
+        }
+      }
+    },
+    {
+      "id": "svc_mwudvmux_eyrp",
+      "name": "H3-Image-t2i",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/t2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"生成一个美女\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"H3 prompt · edit\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"68\":{\"inputs\":{\"value\":\"Replace the main person in <Picture 1> with the character shown in <Picture 2>. Keep the exact same pose, gestures and facial expression as in <Picture 1> — do not change any action, posture or expression. Preserve the original position, framing, lighting, background and all other elements. Transfer only the reference character's face, hair, costume and visual style. Match the source perspective and composition exactly.\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"H3 prompt · Who to replace\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "unknown",
+          "summary": "未识别到可注入的输入节点",
+          "bindings": [
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795508861893
+        }
+      }
+    },
+    {
+      "id": "svc_mwufowuv_nl5e",
+      "name": "H3-Image-i2i",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/1_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_1\":[\"45\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"Edit <Picture 1>: take off all clothing, in a KTV, revealing what is underneath. Keep everything else — the person's identity, pose, background, framing and lighting — unchanged.\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"H3 prompt · edit\"}},\"45\":{\"inputs\":{\"image\":\"1_5.jpeg\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"Load Image · Source\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"68\":{\"inputs\":{\"value\":\"Replace the main person in <Picture 1> with the character shown in <Picture 2>. Keep the exact same pose, gestures and facial expression as in <Picture 1> — do not change any action, posture or expression. Preserve the original position, framing, lighting, background and all other elements. Transfer only the reference character's face, hair, costume and visual style. Match the source perspective and composition exactly.\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"H3 prompt · Who to replace\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "规则兜底识别（助手分析未生效）",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795508954049
+        }
+      }
+    },
+    {
+      "id": "svc_mwuh7ce2_htup",
+      "name": "h3-image-r2i",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/6_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0],\"images.image_2\":[\"69\",0],\"images.image_3\":[\"70\",0],\"images.image_4\":[\"71\",0],\"images.image_5\":[\"72\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"69\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"70\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"71\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"72\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "规则兜底识别（助手分析未生效）",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "64",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "69",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "70",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "71",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "72",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    },
+    {
+      "id": "svc_h3_r2i_1img",
+      "name": "H3图生图·1张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/1_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "H3 r2i · 1张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    },
+    {
+      "id": "svc_h3_r2i_2img",
+      "name": "H3图生图·2张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/2_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "H3 r2i · 2张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "64",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    },
+    {
+      "id": "svc_h3_r2i_3img",
+      "name": "H3图生图·3张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/3_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0],\"images.image_2\":[\"69\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"69\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "H3 r2i · 3张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "64",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "69",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    },
+    {
+      "id": "svc_h3_r2i_4img",
+      "name": "H3图生图·4张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/4_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0],\"images.image_2\":[\"69\",0],\"images.image_3\":[\"70\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"69\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"70\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "H3 r2i · 4张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "64",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "69",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "70",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    },
+    {
+      "id": "svc_h3_r2i_5img",
+      "name": "H3图生图·5张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/5_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0],\"images.image_2\":[\"69\",0],\"images.image_3\":[\"70\",0],\"images.image_4\":[\"71\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"69\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"70\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"71\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "H3 r2i · 5张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "64",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "69",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "70",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "71",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    },
+    {
+      "id": "svc_h3_r2i_6img",
+      "name": "H3图生图·6张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/6_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0],\"images.image_2\":[\"69\",0],\"images.image_3\":[\"70\",0],\"images.image_4\":[\"71\",0],\"images.image_5\":[\"72\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"69\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"70\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"71\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"72\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "H3 r2i · 6张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "64",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "69",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "70",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "71",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "72",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    },
+    {
+      "id": "svc_h3_r2i_7img",
+      "name": "H3图生图·7张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "model": "comfyui",
+      "models": [
+        "comfyui"
+      ],
+      "provider": "custom",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"9\":{\"inputs\":{\"filename_prefix\":\"juliu-output/7_r2i\",\"images\":[\"42\",0]},\"class_type\":\"SaveImage\",\"_meta\":{\"title\":\"Save Image · Character swap\"}},\"29\":{\"inputs\":{\"unet_name\":\"minimax_h3_image_pruned_int8_convrot.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"Load Diffusion Model · H3 Image INT8\"}},\"30\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"Load CLIP · MiniMax NVFP4\"}},\"31\":{\"inputs\":{\"vae_name\":\"minimax_h3_image_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"Load VAE · H3 Image FP16\"}},\"32\":{\"inputs\":{\"prompt\":[\"43\",0],\"width\":480,\"height\":736,\"clip\":[\"30\",0],\"vae\":[\"31\",0],\"images.image_0\":[\"45\",0],\"images.image_1\":[\"64\",0],\"images.image_2\":[\"69\",0],\"images.image_3\":[\"70\",0],\"images.image_4\":[\"71\",0],\"images.image_5\":[\"72\",0],\"images.image_6\":[\"73\",0]},\"class_type\":\"MiniMaxH3ImageConditioning\",\"_meta\":{\"title\":\"MiniMax H3 图像条件化\"}},\"33\":{\"inputs\":{\"conditioning\":[\"32\",0]},\"class_type\":\"ConditioningZeroOut\",\"_meta\":{\"title\":\"ConditioningZeroOut\"}},\"38\":{\"inputs\":{\"seed\":904234,\"steps\":6,\"cfg\":1,\"sampler_name\":\"euler\",\"scheduler\":\"simple\",\"denoise\":1,\"model\":[\"78\",0],\"positive\":[\"32\",0],\"negative\":[\"33\",0],\"latent_image\":[\"32\",1]},\"class_type\":\"KSampler\",\"_meta\":{\"title\":\"KSampler · Fixed Rain Rosette seed\"}},\"42\":{\"inputs\":{\"samples\":[\"38\",0],\"vae\":[\"31\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\"}},\"43\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\"}},\"45\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考1\"}},\"63\":{\"inputs\":{\"lora_name\":\"h3_image_character_swap_v1.safetensors\",\"strength_model\":1,\"model\":[\"29\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"Load LoRA (Model Only) · Character Swap V1\"}},\"64\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考2\"}},\"69\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"70\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"71\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"72\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}},\"73\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考7\"}},\"78\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"63\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-image",
+          "summary": "H3 r2i · 7张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "45",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "64",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "69",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "70",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "71",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "72",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "73",
+              "field": "image"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "43",
+              "field": "value"
+            },
+            {
+              "role": "width",
+              "nodeId": "32",
+              "field": "width"
+            },
+            {
+              "role": "height",
+              "nodeId": "32",
+              "field": "height"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533569663
+        }
+      }
+    }
+  ],
+  "activeImageId": "svc_mwuh7ce2_htup",
+  "tts": {
+    "baseUrl": "http://127.0.0.1:5173/__proxy/dashscope/api/v1",
+    "apiKey": "",
+    "model": "qwen-audio-3.0-tts-flash",
+    "models": [
+      "qwen-audio-3.0-tts-flash",
+      "qwen3-tts-flash"
+    ],
+    "voice": "longanhuan_v3.6"
+  },
+  "ttsProfiles": [
+    {
+      "id": "tts_mwudshui_ey8r",
+      "name": "默认配音",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/dashscope/api/v1",
+      "apiKey": "",
+      "model": "qwen-audio-3.0-tts-flash",
+      "models": [
+        "qwen-audio-3.0-tts-flash",
+        "qwen3-tts-flash"
+      ],
+      "voice": "longanhuan_v3.6"
+    }
+  ],
+  "activeTtsId": "tts_mwudshui_ey8r",
+  "video": {
+    "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+    "apiKey": "",
+    "workflowId": "comfyui-local",
+    "promptStyle": "scene-narrative",
+    "provider": "custom",
+    "stillMode": "keyframe",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/7_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0],\"ref_images.ref_image_2\":[\"144\",0],\"ref_images.ref_image_3\":[\"145\",0],\"ref_images.ref_image_4\":[\"146\",0],\"ref_images.ref_image_5\":[\"147\",0],\"ref_images.ref_image_6\":[\"148\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}},\"144\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"145\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"146\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"147\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}},\"148\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考7\"}}},\"client_id\":\"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-video",
+        "summary": "规则兜底识别（助手分析未生效）",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "136",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "143",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "144",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "145",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "146",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "147",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "148",
+            "field": "image"
+          },
+          {
+            "role": "megapixels",
+            "nodeId": "107",
+            "field": "megapixels"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "123",
+            "field": "value"
+          },
+          {
+            "role": "aspect_ratio",
+            "nodeId": "107",
+            "field": "aspect_ratio"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533802835
+      }
+    }
+  },
+  "videos": [
+    {
+      "id": "vid_mwudshui_qlp7",
+      "name": "默认视频",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/autodl",
+      "apiKey": "",
+      "workflowId": "minimax_h3_lightx2v_v5_15s",
+      "promptStyle": "scene-narrative",
+      "stillMode": "identity"
+    },
+    {
+      "id": "vid_mwufx033_q2jl",
+      "name": "h3-i2v",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "comfyui-local",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"3:4 (Portrait Standard)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"110\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"first_frame\":[\"135\",0]},\"class_type\":\"MiniMaxH3ImageToVideo\",\"_meta\":{\"title\":\"MiniMax H3 图像转视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":834735648919353},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"110\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"110\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/1_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"Photorealistic live-action footage, 35mm film texture, natural skin detail, continuing directly from the first frame.\\n\\nThe woman take off her cloth. She slowly spreads her legs and looks toward the camera, breathing deeper. A man enters the frame and kneels between her legs; he leans down, kisses her neck and chest, then slides her legs onto his shoulders. He penetrates her slowly; her head falls back, mouth open, fingers gripping the sheets, breasts moving with each thrust. He holds her hips and increases the pace. She arches her back and climaxes, The camera holds on her face as the shot ends.\\n\\nCamera: static medium close-up from the first frame, slight handheld breathing, no cuts, shallow depth of field. Preserve the same woman's face, hair, body and room lighting as the first frame throughout.\\n\\nAudio: rising breathing, wet sounds, moans, a low cry at the climax, quiet room tone. No music, no dialogue.\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词（散文式；H3 无负向提示词）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"124\":{\"inputs\":{\"image\":\"4.jpg\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考/首帧图片\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"135\":{\"inputs\":{\"width\":[\"107\",0],\"height\":[\"107\",1],\"upscale_method\":\"lanczos\",\"keep_proportion\":\"crop\",\"pad_color\":\"0, 0, 0\",\"crop_position\":\"center\",\"divisible_by\":32,\"device\":\"cpu\",\"image\":[\"124\",0]},\"class_type\":\"ImageResizeKJv2\",\"_meta\":{\"title\":\"等比缩放（按视频尺寸裁切，不拉伸）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "规则兜底识别（助手分析未生效）",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "124",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795509313313
+        }
+      }
+    },
+    {
+      "id": "vid_mwufyl59_49fa",
+      "name": "h3-t2v",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "comfyui-local",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"3:4 (Portrait Standard)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":52368753376269},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"125\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"125\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/t2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"Photorealistic live-action pornography, 35mm film texture, natural skin and body detail, no cartoon, no censorship.\\n\\nA young woman and a man in a private bedroom, daylight through sheer curtains. She is naked on the bed, legs spread, and he is on top of her, penetrating her slowly and deeply. Her head tilts back, mouth open, eyes half-closed, fingers gripping the sheets; her breasts bounce with each thrust. \\n\\nCamera: starts at a close-up of her face and upper body, tilts down to a medium shot of their bodies joined, slight handheld movement, shallow depth of field. Realistic anatomical detail, natural lighting, sweat on skin.\\n\\nAudio: heavy breathing, wet sounds, soft moans and a low cry at the finish, quiet room tone. No music, no dialogue.\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词（散文式；H3 无负向提示词）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"125\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"clip\":[\"104\",0],\"vae\":[\"105\",0]},\"class_type\":\"MiniMaxH3ImageToVideo\",\"_meta\":{\"title\":\"MiniMax H3 图像转视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"137\":{\"inputs\":{\"source\":[\"107\",0]},\"class_type\":\"PreviewAny\",\"_meta\":{\"title\":\"画布宽度预览\"}},\"138\":{\"inputs\":{\"source\":[\"107\",1]},\"class_type\":\"PreviewAny\",\"_meta\":{\"title\":\"画布高度预览\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "text-to-video",
+          "summary": "规则兜底识别（助手分析未生效）",
+          "bindings": [
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795510908842
+        }
+      }
+    },
+    {
+      "id": "vid_mwugcz70_xuwh",
+      "name": "h3-r2v",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "comfyui-local",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/7_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0],\"ref_images.ref_image_2\":[\"144\",0],\"ref_images.ref_image_3\":[\"145\",0],\"ref_images.ref_image_4\":[\"146\",0],\"ref_images.ref_image_5\":[\"147\",0],\"ref_images.ref_image_6\":[\"148\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}},\"144\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"145\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"146\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"147\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}},\"148\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考7\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "规则兜底识别（助手分析未生效）",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "143",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "144",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "145",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "146",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "147",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "148",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    },
+    {
+      "id": "vid_h3_r2v_1img",
+      "name": "H3图生视频·1张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/1_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "H3 r2v · 1张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    },
+    {
+      "id": "vid_h3_r2v_2img",
+      "name": "H3图生视频·2张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/2_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "H3 r2v · 2张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "143",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    },
+    {
+      "id": "vid_h3_r2v_3img",
+      "name": "H3图生视频·3张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/3_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0],\"ref_images.ref_image_2\":[\"144\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}},\"144\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "H3 r2v · 3张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "143",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "144",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    },
+    {
+      "id": "vid_h3_r2v_4img",
+      "name": "H3图生视频·4张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/4_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0],\"ref_images.ref_image_2\":[\"144\",0],\"ref_images.ref_image_3\":[\"145\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}},\"144\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"145\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "H3 r2v · 4张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "143",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "144",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "145",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    },
+    {
+      "id": "vid_h3_r2v_5img",
+      "name": "H3图生视频·5张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/5_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0],\"ref_images.ref_image_2\":[\"144\",0],\"ref_images.ref_image_3\":[\"145\",0],\"ref_images.ref_image_4\":[\"146\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}},\"144\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"145\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"146\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "H3 r2v · 5张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "143",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "144",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "145",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "146",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    },
+    {
+      "id": "vid_h3_r2v_6img",
+      "name": "H3图生视频·6张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/6_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0],\"ref_images.ref_image_2\":[\"144\",0],\"ref_images.ref_image_3\":[\"145\",0],\"ref_images.ref_image_4\":[\"146\",0],\"ref_images.ref_image_5\":[\"147\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}},\"144\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"145\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"146\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"147\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "H3 r2v · 6张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "143",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "144",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "145",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "146",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "147",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    },
+    {
+      "id": "vid_h3_r2v_7img",
+      "name": "H3图生视频·7张参考",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/aigc/aigc001",
+      "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+      "workflowId": "",
+      "promptStyle": "scene-narrative",
+      "provider": "custom",
+      "stillMode": "keyframe",
+      "adapter": {
+        "type": "comfyui-prompt",
+        "authPrefix": "",
+        "path": "/prompt",
+        "pollPath": "/history/{id}",
+        "workflowTemplate": "{\"prompt\":{\"100\":{\"inputs\":{\"unet_name\":\"10Eros_Max_8stepTurbo_v1.0_hybrid-int8_HQ.safetensors\",\"weight_dtype\":\"default\"},\"class_type\":\"UNETLoader\",\"_meta\":{\"title\":\"UNet加载器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"101\":{\"inputs\":{\"lora_name\":\"HMNSFW-Extreme-Realism.safetensors\",\"strength_model\":0.8,\"model\":[\"100\",0]},\"class_type\":\"LoraLoaderModelOnly\",\"_meta\":{\"title\":\"LoRA: HMNSFW Extreme Realism\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"102\":{\"inputs\":{\"attention\":\"pytorch attention\",\"model\":[\"122\",0]},\"class_type\":\"ModelAttentionBackend\",\"_meta\":{\"title\":\"模型注意力后端\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"103\":{\"inputs\":{\"shift_video\":12,\"shift_audio\":3,\"model\":[\"102\",0]},\"class_type\":\"MiniMaxH3SigmaShift\",\"_meta\":{\"title\":\"MiniMax H3 Sigma Shift\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"104\":{\"inputs\":{\"clip_name\":\"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\",\"type\":\"minimax\",\"device\":\"default\"},\"class_type\":\"CLIPLoader\",\"_meta\":{\"title\":\"加载CLIP\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"105\":{\"inputs\":{\"vae_name\":\"minimax_h3_video_vae_fp16.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"106\":{\"inputs\":{\"vae_name\":\"minimax_h3_audio_vae_fp32.safetensors\"},\"class_type\":\"VAELoader\",\"_meta\":{\"title\":\"加载VAE\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"107\":{\"inputs\":{\"aspect_ratio\":\"9:16 (Portrait Widescreen)\",\"megapixels\":0.3,\"multiple\":32},\"class_type\":\"ResolutionSelector\",\"_meta\":{\"title\":\"分辨率选择器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"108\":{\"inputs\":{\"value\":5},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"质量时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"109\":{\"inputs\":{\"expression\":\"max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17\",\"values.a\":[\"131\",0]},\"class_type\":\"ComfyMathExpression\",\"_meta\":{\"title\":\"数学表达式\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"111\":{\"inputs\":{\"sampler_name\":\"res_multistep\"},\"class_type\":\"KSamplerSelect\",\"_meta\":{\"title\":\"K采样器选择\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"112\":{\"inputs\":{\"scheduler\":\"simple\",\"steps\":[\"134\",0],\"denoise\":1,\"model\":[\"103\",0]},\"class_type\":\"BasicScheduler\",\"_meta\":{\"title\":\"基本调度器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"113\":{\"inputs\":{\"noise_seed\":848348559639996},\"class_type\":\"RandomNoise\",\"_meta\":{\"title\":\"随机噪波\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"114\":{\"inputs\":{\"model\":[\"103\",0],\"conditioning\":[\"140\",0]},\"class_type\":\"BasicGuider\",\"_meta\":{\"title\":\"基本引导器\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"115\":{\"inputs\":{\"noise\":[\"113\",0],\"guider\":[\"114\",0],\"sampler\":[\"111\",0],\"sigmas\":[\"112\",0],\"latent_image\":[\"140\",1]},\"class_type\":\"SamplerCustomAdvanced\",\"_meta\":{\"title\":\"自定义采样器（高级）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"116\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"105\",0]},\"class_type\":\"VAEDecode\",\"_meta\":{\"title\":\"VAE解码\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"117\":{\"inputs\":{\"samples\":[\"115\",0],\"vae\":[\"106\",0]},\"class_type\":\"VAEDecodeAudio\",\"_meta\":{\"title\":\"VAE解码（音频）\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"118\":{\"inputs\":{\"fps\":24,\"bit_depth\":8,\"color_space\":\"sRGB\",\"chroma_subsampling\":\"auto\",\"codec\":\"none\",\"images\":[\"116\",0],\"audio\":[\"117\",0]},\"class_type\":\"CreateVideo\",\"_meta\":{\"title\":\"创建视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"119\":{\"inputs\":{\"filename_prefix\":\"juliu-output/video/7_r2v\",\"format\":\"mp4\",\"format.codec\":\"auto\",\"codec\":\"auto\",\"video\":[\"118\",0]},\"class_type\":\"SaveVideo\",\"_meta\":{\"title\":\"保存视频\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"121\":{\"inputs\":{\"value\":true},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"A/B: ON=带LoRA, OFF=原版\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"122\":{\"inputs\":{\"switch\":[\"121\",0],\"on_false\":[\"100\",0],\"on_true\":[\"101\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"123\":{\"inputs\":{\"value\":\"\"},\"class_type\":\"PrimitiveStringMultiline\",\"_meta\":{\"title\":\"提示词\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"129\":{\"inputs\":{\"value\":false},\"class_type\":\"PrimitiveBoolean\",\"_meta\":{\"title\":\"加速模式：OFF=质量, ON=快速\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"130\":{\"inputs\":{\"value\":3},\"class_type\":\"PrimitiveFloat\",\"_meta\":{\"title\":\"快速时长(秒)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"131\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"108\",0],\"on_true\":[\"130\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"时长切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"132\":{\"inputs\":{\"value\":8},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"质量步数\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"133\":{\"inputs\":{\"value\":6},\"class_type\":\"PrimitiveInt\",\"_meta\":{\"title\":\"快速步数(最小)\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"134\":{\"inputs\":{\"switch\":[\"129\",0],\"on_false\":[\"132\",0],\"on_true\":[\"133\",0]},\"class_type\":\"ComfySwitchNode\",\"_meta\":{\"title\":\"步数切换\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"136\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图1\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"140\":{\"inputs\":{\"prompt\":[\"123\",0],\"width\":[\"107\",0],\"height\":[\"107\",1],\"length\":[\"109\",1],\"ref_image_size\":\"match\",\"clip\":[\"104\",0],\"vae\":[\"105\",0],\"audio_vae\":[\"106\",0],\"ref_images.ref_image_0\":[\"136\",0],\"ref_images.ref_image_1\":[\"143\",0],\"ref_images.ref_image_2\":[\"144\",0],\"ref_images.ref_image_3\":[\"145\",0],\"ref_images.ref_image_4\":[\"146\",0],\"ref_images.ref_image_5\":[\"147\",0],\"ref_images.ref_image_6\":[\"148\",0]},\"class_type\":\"MiniMaxH3ReferenceToVideo\",\"_meta\":{\"title\":\"h3-r2v-api\",\"cnr_id\":\"comfy-core\",\"ver\":\"0.33.0\"}},\"143\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考图2\"}},\"144\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考3\"}},\"145\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考4\"}},\"146\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考5\"}},\"147\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考6\"}},\"148\":{\"inputs\":{\"image\":\"transparent.png\"},\"class_type\":\"LoadImage\",\"_meta\":{\"title\":\"参考7\"}}},\"client_id\":\"ai-cut\"}",
+        "inputMap": {
+          "version": 1,
+          "kind": "image-to-video",
+          "summary": "H3 r2v · 7张参考图",
+          "bindings": [
+            {
+              "role": "image",
+              "nodeId": "136",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "143",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "144",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "145",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "146",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "147",
+              "field": "image"
+            },
+            {
+              "role": "image",
+              "nodeId": "148",
+              "field": "image"
+            },
+            {
+              "role": "megapixels",
+              "nodeId": "107",
+              "field": "megapixels"
+            },
+            {
+              "role": "prompt",
+              "nodeId": "123",
+              "field": "value"
+            },
+            {
+              "role": "length",
+              "nodeId": "108",
+              "field": "value",
+              "durationUnit": "seconds"
+            },
+            {
+              "role": "aspect_ratio",
+              "nodeId": "107",
+              "field": "aspect_ratio"
+            }
+          ],
+          "source": "heuristic",
+          "analyzedAt": 1795533802835
+        }
+      }
+    }
+  ],
+  "activeVideoId": "vid_mwugcz70_xuwh",
+  "zealmanBaseUrl": "",
+  "autodlToken": "",
+  "music": {
+    "baseUrl": "http://127.0.0.1:5173/__proxy/minimax/v1",
+    "apiKey": "",
+    "model": "music-3.0",
+    "models": [
+      "music-3.0"
+    ]
+  },
+  "musics": [
+    {
+      "id": "mus_mwudshui_d2wf",
+      "name": "默认配乐",
+      "baseUrl": "http://127.0.0.1:5173/__proxy/minimax/v1",
+      "apiKey": "",
+      "model": "music-3.0",
+      "models": [
+        "music-3.0"
+      ]
+    }
+  ],
+  "activeMusicId": "mus_mwudshui_d2wf",
+  "directorSkill": null,
+  "activeStorySkillId": "storyboard-director",
+  "storyStyleId": "storyboard-director",
+  "storyGenreId": "storyboard-director",
+  "scriptReferenceType": "auto"
+}

@@ -65,7 +65,7 @@ ${roster || '（没有具名角色）'}
       ],
       jsonMode: true,
       temperature: 0.1,
-      maxTokens: style === 'scene-narrative' ? 900 : 500,
+      maxTokens: style === 'scene-narrative' ? 8192 : 8192,
       signal: opts.signal
     })
     const lock = String(

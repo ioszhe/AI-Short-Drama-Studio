@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Handle, Position, useVueFlow } from '@vue-flow/core'
 import { useAssetsStore, useLibraryStore, useProjectStore, useSettingsStore, useToastStore } from '@/stores'
-import { runCanvasNode, optimizeFreeformVideoPrompt } from '@/services/canvas/runner'
+import { runCanvasNode, optimizeFreeformVideoPrompt, optimizeFreeformImagePrompt } from '@/services/canvas/runner'
+import { isH3ImageProfile } from '@/services/ai/h3ImagePrompt'
 import { applyShotVideoModel, applyShotVideoProfile } from '@/services/canvas/videoModel'
 import { isNodeRunning } from '@/services/canvas/jobs'
 import { friendlyAiError, shouldToastAiError } from '@/services/ai/abort'
@@ -70,6 +71,17 @@ const type = computed(() => (props.data.nodeType === 'videoGen' ? 'videoGen' : '
 const isVideo = computed(() => type.value === 'videoGen')
 const node = computed(() => project.current?.canvas?.nodes.find((n) => n.id === props.id))
 const isCapture = computed(() => Boolean(node.value?.data.captureId))
+const isTailContinuation = computed(() => Boolean(node.value?.data.tailContinuation))
+const tailSourceNode = computed(() => {
+  const id = node.value?.data.tailSourceNodeId
+  return id ? project.current?.canvas?.nodes.find((n) => n.id === id) : undefined
+})
+const tailBlocked = computed(() => {
+  if (!isTailContinuation.value) return ''
+  if (!tailSourceNode.value || !canvasNodeOutputAssetId(project.current!, tailSourceNode.value)) return '上一个视频还没出片，请先生成前面的视频'
+  if (isNodeRunning(tailSourceNode.value!.id)) return '上一个视频还在生成中，请等它出片'
+  return ''
+})
 const boundRefs = computed(() => {
   const p = project.current
   const n = node.value
@@ -160,6 +172,10 @@ const isH3Video = computed(() => isVideo.value && videoModel.value !== 'wan-prim
 
 /* ── 实际出视频的接入线路：节点自己选的优先，没选就用全局当前视频接入 ── */
 const settings = useSettingsStore()
+const isH3Image = computed(() =>
+  !isVideo.value && isH3ImageProfile(settings.config.activeImageId, settings.config.images)
+)
+const canOptimizePrompt = computed(() => isH3Video.value || isH3Image.value)
 const VIDEO_PROFILES = computed(() => settings.config.videos ?? [])
 const effectiveVideoProfile = computed(() => {
   const list = VIDEO_PROFILES.value
@@ -433,10 +449,14 @@ async function generate() {
         toast.warn('请先选尾帧')
         return
       }
-    } else if (!refs.value.length) {
+    } else if (!refs.value.length && !isTailContinuation.value) {
       toast.warn('请先选至少一张参考图')
       return
     }
+  }
+  if (tailBlocked.value) {
+    toast.warn(tailBlocked.value)
+    return
   }
   moreOpen.value = false
   durOpen.value = ''
@@ -510,14 +530,18 @@ function copyPrompt() {
 
 async function optimizePrompt(ev?: Event) {
   ev?.stopPropagation()
-  if (!isH3Video.value || optimizingPrompt.value || generating.value) return
+  if (!canOptimizePrompt.value || optimizingPrompt.value || generating.value) return
   if (!prompt.value.trim()) {
     toast.warn('请先写提示词')
     return
   }
   optimizingPrompt.value = true
   try {
-    await optimizeFreeformVideoPrompt(props.id)
+    if (isVideo.value) {
+      await optimizeFreeformVideoPrompt(props.id)
+    } else {
+      await optimizeFreeformImagePrompt(props.id)
+    }
     toast.success('已优化提示词')
   } catch (e: unknown) {
     toast.error(friendlyAiError(e) || '优化失败')
@@ -557,7 +581,7 @@ function removeSelf() {
             <span>↺</span>{{ genLabel }}
           </button>
           <button
-            v-if="isH3Video"
+            v-if="canOptimizePrompt"
             type="button"
             :disabled="generating || optimizingPrompt"
             title="只优化当前节点的提示词"
@@ -667,6 +691,7 @@ function removeSelf() {
           :last-required="lastFrameRequired"
         />
         <div v-else class="refs">
+          <div v-if="isTailContinuation" class="ref-tail-placeholder" title="图1在上一个视频出片后自动生成末帧">图1·上段末帧</div>
           <div v-for="id in refs" :key="id" class="thumb nodrag nopan nowheel">
             <button type="button" class="thumb-preview nodrag" title="查看大图" @pointerdown.stop @click.stop="previewRef(id)">
               <img v-if="refUrls[id]" :src="refUrls[id]" alt="" />
@@ -683,7 +708,7 @@ function removeSelf() {
           <button type="button" class="add nodrag" title="上传参考图" @click="uploadRefs">＋</button>
           <button type="button" class="add nodrag" title="从本页或资产库选择参考图" @click="openRefPicker">库</button>
         </div>
-        <div v-if="isH3Video" class="prompt-tools">
+        <div v-if="canOptimizePrompt" class="prompt-tools">
           <button
             type="button"
             class="opt"
@@ -733,7 +758,7 @@ function removeSelf() {
             @update:duration="duration = $event"
             @update:audio="generateAudio = $event"
           />
-          <button class="go" type="button" :disabled="generating || optimizingPrompt" :title="genLabel" @click="generate">↑</button>
+          <button class="go" type="button" :disabled="generating || optimizingPrompt || !!tailBlocked" :title="tailBlocked || genLabel" @click="generate">↑</button>
         </div>
       </div>
     </transition>
@@ -800,10 +825,10 @@ function removeSelf() {
   gap: 2px;
   padding: 4px;
   border-radius: 10px;
-  background: #2a2a32;
+  background: var(--color-bg-3);
   color: var(--color-text-1);
   border: 1px solid var(--color-border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-md);
   white-space: nowrap;
 }
 .toolbar > button {
@@ -1006,6 +1031,23 @@ function removeSelf() {
   z-index: 2;
   overflow: visible;
   pointer-events: auto;
+}
+.ref-tail-placeholder {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3px;
+  border: 1px dashed var(--accent, #7c5cff);
+  border-radius: 6px;
+  color: var(--accent, #7c5cff);
+  font-size: 9px;
+  line-height: 1.2;
+  pointer-events: none;
 }
 .thumb-preview,
 .add {

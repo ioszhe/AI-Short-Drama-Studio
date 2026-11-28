@@ -19,8 +19,8 @@ export async function withNodeJob<T>(id: string, fn: () => Promise<T>): Promise<
   }
 }
 
-/** AutoDL 出视频支持并发；批量出片按这个上限同时提交 */
-export const VIDEO_GEN_CONCURRENCY = 8
+/** 批量出片并发上限。设为 1 = 串行（ComfyUI 服务端本身串行推理，并发只会堆队列/抢显存）。 */
+export const VIDEO_GEN_CONCURRENCY = 1
 
 export async function mapPool<T>(
   items: T[],

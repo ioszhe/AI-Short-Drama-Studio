@@ -13,6 +13,12 @@ import type { CanvasGraph, H3VideoGenMode } from './canvas'
 
 export type ID = string
 
+/** 一次出图实际提交给图像接口的参考图绑定；数组下标即 <Picture N> 的 N-1。 */
+export interface ImageRefBinding {
+  id: ID
+  label: string
+}
+
 export type AgentAutonomy = 'assist' | 'gated' | 'autopilot'
 
 export interface AgentChatMessage {
@@ -170,6 +176,10 @@ export interface Shot {
   status: 'draft' | 'image-generated' | 'video-generated' | 'ready'
   /** 备注 */
   notes?: string
+  /** 看板图实际提交的参考图绑定；下标即 <Picture N> 的 N-1。 */
+  boardRefBindings?: ImageRefBinding[]
+  /** 配图实际提交的参考图绑定；下标即 <Picture N> 的 N-1。 */
+  imageRefBindings?: ImageRefBinding[]
 }
 
 export type ShotAudioMode = 'h3-dialogue' | 'h3-voiceover' | 'tts' | 'none'
@@ -452,6 +462,8 @@ export interface Subject {
   propReferenceAssetIds?: ID[]
   /** 实际发给出图接口的四视图全文。框里有字就原样发送。 */
   sheetPrompt?: string
+  /** 四视图实际提交的参考图绑定；下标即 <Picture N> 的 N-1。由提示词优化写入，生成时优先按此顺序取图。 */
+  sheetRefBindings?: ImageRefBinding[]
   /** 角色音色描述（可选，自然语言）：TTS 语气指令与支持文字描述人声的模型会用 */
   voicePrompt?: string
   /** 参考音频资产（可选）。仅支持声音复刻的模型（百炼 Qwen3-TTS-VC）会使用 */
@@ -475,6 +487,8 @@ export interface StoryProp {
   referenceAssetIds?: ID[]
   /** 实际发给出图接口的多角度全文 */
   sheetPrompt?: string
+  /** 多角度图实际提交的参考图绑定；下标即 <Picture N> 的 N-1。 */
+  sheetRefBindings?: ImageRefBinding[]
 }
 
 /** 整片锁定的场景锚点图（四宫格：全景 / 主锚 / 地面 / 光线） */
@@ -503,8 +517,12 @@ export interface Scene {
   propReferenceAssetIds?: ID[]
   /** 实际发给出图接口的场景锚点图全文。 */
   platePrompt?: string
+  /** 场景锚点图实际提交的参考图绑定；下标即 <Picture N> 的 N-1。 */
+  plateRefBindings?: ImageRefBinding[]
   /** 实际发给出图接口的关键道具图全文。 */
   propSheetPrompt?: string
+  /** 关键道具图实际提交的参考图绑定；下标即 <Picture N> 的 N-1。 */
+  propSheetRefBindings?: ImageRefBinding[]
 }
 
 /** 完整项目 */

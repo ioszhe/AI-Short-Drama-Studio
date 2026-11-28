@@ -32,11 +32,35 @@ const unboundCast = computed(() => {
   return boundSubjectIds(props.shot, people).length === 0
 })
 
+type RefSlot = { id: ID; label: string; locked: boolean }
+
+// 出图时写下的 binding 顺序就是实际提交给 ComfyUI 的参考图顺序；
+// 工作台按它重排，保证看到的顺序与 ComfyUI 里的 ref_image_N 一致。
+function orderSlotsByBindings(slots: RefSlot[], bindings?: { id: ID }[]): RefSlot[] {
+  if (!bindings?.length) return slots
+  const byId = new Map(slots.map((slot) => [slot.id, slot]))
+  const ordered: RefSlot[] = []
+  const used = new Set<ID>()
+  for (const binding of bindings) {
+    const slot = byId.get(binding.id)
+    if (slot && !used.has(slot.id)) {
+      ordered.push(slot)
+      used.add(slot.id)
+    }
+  }
+  for (const slot of slots) {
+    if (!used.has(slot.id)) ordered.push(slot)
+  }
+  return ordered
+}
+
 const slots = computed(() => {
   if (props.shot && project.current) {
     if (props.mode === 'video') return videoRefSlots(props.shot, project.current)
-    if (props.mode === 'board') return boardRefSlots(props.shot, project.current)
-    return imageRefSlots(props.shot, project.current)
+    if (props.mode === 'board') {
+      return orderSlotsByBindings(boardRefSlots(props.shot, project.current), props.shot.boardRefBindings)
+    }
+    return orderSlotsByBindings(imageRefSlots(props.shot, project.current), props.shot.imageRefBindings)
   }
   return (props.extraIds ?? []).map((id) => ({ id, label: '参考', locked: false }))
 })
@@ -169,9 +193,10 @@ onBeforeUnmount(() => {
         <div v-else class="ph">图</div>
         <em>{{ slot.label }}</em>
         <button
+          v-if="!slot.locked"
           type="button"
           class="del nodrag nopan nowheel"
-          title="移除这张参考图"
+          title="移除这张补充参考图"
           @pointerdown.stop.prevent="removeExtra(slot.id, $event)"
         >
           ×

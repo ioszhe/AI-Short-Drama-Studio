@@ -379,9 +379,9 @@ function removeSelf() {
   gap: 2px;
   padding: 4px;
   border-radius: 10px;
-  background: #2a2a32;
+  background: var(--color-bg-3);
   border: 1px solid var(--color-border);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--shadow-md);
   white-space: nowrap;
 }
 .toolbar > button {

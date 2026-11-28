@@ -52,8 +52,8 @@ export async function detectCaptureIntent(text: string, hasPlan: boolean, hasScr
       temperature: 0,
       disableThinking: true,
       jsonMode: true,
-      maxTokens: 40,
-      timeoutMs: 20_000,
+      maxTokens: 8192,
+      timeoutMs: 3_600_000,
       messages: [
         { role: 'system', content: '你是连续拍模式的意图分类器。只判断，不执行，不写计划。只输出 JSON：{"kind":"chat|question|status|plan|revise|approve|node"}。看用户想做什么，不要靠某一个固定词。chat：打招呼、道谢、让你等一下或先别拍。question：问规则或原因。status：问进度、还缺什么、能拍多久。plan：还没有制作计划时，用户是要分析剧本、排这场戏或开始进入连续拍。revise：已经有计划时，明确要改整场计划、场次、全片对白或重排。approve：已经有计划时，用户是要开始拍、接着拍或继续当前这一步，包括从头开始拍、指定开始拍。node：已经选中某个节点，这句话是在改这个节点的内容、对齐这一镜、写清动作表情，或从这一镜末帧继续。句子里出现「改」或「剧本」不等于重拆整场。提问、截尾帧、改当前节点都不是 approve，也不是 revise。拿不准就 question。没有选中节点时不要返回 node。' },
         { role: 'user', content: `当前${hasPlan ? '已有' : '还没有'}连续拍计划。${hasSelection ? '用户选中了一个画布节点。' : '用户没有选中节点。'}\n用户消息：\n${text}` }

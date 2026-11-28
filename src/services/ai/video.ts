@@ -12,7 +12,7 @@
 import { getAIMode } from './client'
 import { comfyPromptGenerate, httpCustomMediaGenerate, isApimartHost, resolveVideoAdapter } from './adapters'
 import { apimartGenerateVideo, isApimartEndpoint } from './apimart'
-import { autodlVideoProfileId, getVideoConfig, getVideoPromptStyle, getTtsConfig } from './runtime'
+import { autodlVideoProfileId, getVideoConfig, getVideoPromptStyle, getTtsConfig, getAutoVideoProfileId } from './runtime'
 import { generateMockVideo } from './mock'
 import { composeH3VideoPrompt, ensureFl2vaLead, isRef2VA, type H3ImageSlot } from './h3Prompt'
 import {
@@ -1298,6 +1298,7 @@ async function realComfyNativeVideo(
     duration: input.duration,
     width: input.width,
     height: input.height,
+    aspectRatio: input.aspectRatio,
     signal: input.signal,
     kind: 'video',
     onProgress,
@@ -1339,7 +1340,16 @@ export async function generateVideo(
     }
     const request = input.videoModel === 'h3-v5'
       ? { ...input, videoProfileId: autodlVideoProfileId() || input.videoProfileId }
-      : input
+      : { ...input }
+    // 按参考图数量自动选 H3 r2v 档位（1~7 张），h3-v5 是固定 AutoDL 工作流不参与。
+    if (input.videoModel !== 'h3-v5') {
+      const refCount = [input.imageBlob, ...(input.referenceImages ?? [])].filter(Boolean).length
+      const autoId = getAutoVideoProfileId(refCount, request.videoProfileId)
+      if (autoId && autoId !== request.videoProfileId) {
+        console.log(`[video] 自动选档：${refCount} 张参考图 → ${autoId}`)
+        request.videoProfileId = autoId
+      }
+    }
     const vcfg = getVideoConfig(request.videoProfileId)
     if (isApimartEndpoint(vcfg.baseUrl, vcfg.provider)) {
       return await realApimartVideo(request, onProgress)

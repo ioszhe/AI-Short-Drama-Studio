@@ -5,11 +5,14 @@ import { SelectionMode, VueFlow, useVueFlow, type Connection, type Edge, type No
 import { Controls } from '@vue-flow/controls'
 import '@vue-flow/core/dist/style.css'
 import '@vue-flow/core/dist/theme-default.css'
+// @vue-flow/core 1.48.2 的 selectionKeyCode 声明为 [Boolean, null]，但运行时 useKeyPress 支持 "Space" 这类按键字符串；
+// 这里运行时补上 String 类型，消除 Invalid prop 警告。
+;(VueFlow as any).props.selectionKeyCode.type = [Boolean, String, null]
 import '@vue-flow/controls/dist/style.css'
 import { useProjectStore, useAssetsStore, useToastStore } from '@/stores'
 import { rebuildCanvasGraph, NODE_W, pipelineNodeHeight, nextFreeformPosition, rescueStrandedFreeformNodes } from '@/services/canvas/layout'
 import { setCanvasReveal, setCanvasInspect, setCanvasSelect, setCanvasLinkMenu } from '@/services/canvas/canvasBridge'
-import { rebindShotScenes, optimizeShotVideoPrompt, optimizeFreeformVideoPrompt } from '@/services/canvas/runner'
+import { rebindShotScenes, optimizeShotVideoPrompt, optimizeFreeformVideoPrompt, optimizeFreeformImagePrompt, optimizeEntityImagePrompt } from '@/services/canvas/runner'
 import {
   appendCanvasReferenceSource,
   canvasNodeOutputAssetId,
@@ -57,7 +60,7 @@ function dismissGuide() {
 const agentWidth = ref(440)
 const resizingAgent = ref(false)
 const rightOpen = ref(false)
-const optimizingAllVideos = ref(false)
+const optimizingAll = ref(false)
 const optimizeAllProgress = ref('')
 // 合并模式：不再区分自由画布与创作模式，只有这一种画布
 // （保留 img2video 只是老项目的历史字段，不再用于功能分叉）
@@ -624,28 +627,34 @@ async function relayout() {
   setTimeout(() => fitView({ padding: 0.2 }), 40)
 }
 
-async function optimizeAllVideoPrompts() {
+const OPTIMIZABLE_IMAGE_NODE_TYPES: readonly string[] = [
+  'imageGen', 'subject', 'prop', 'sceneProps', 'scene', 'shotBoard', 'shotImage'
+]
+
+async function optimizeAllPrompts() {
   const p = project.current
-  if (!p?.canvas || optimizingAllVideos.value) return
+  if (!p?.canvas || optimizingAll.value) return
   const nodes = p.canvas.nodes
-    .filter((node) =>
-      (node.type === 'shotVideo' || node.type === 'videoGen') &&
-      normalizeVideoGenModel(node.data.videoModel) !== 'wan-prime'
-    )
+    .filter((node) => {
+      if (node.type === 'shotVideo' || node.type === 'videoGen') {
+        return normalizeVideoGenModel(node.data.videoModel) !== 'wan-prime'
+      }
+      return OPTIMIZABLE_IMAGE_NODE_TYPES.includes(node.type)
+    })
     .sort((a, b) => {
       const ai = a.data.shotId ? p.shots.find((shot) => shot.id === a.data.shotId)?.index ?? 9999 : 9999
       const bi = b.data.shotId ? p.shots.find((shot) => shot.id === b.data.shotId)?.index ?? 9999 : 9999
       return ai - bi || a.position.y - b.position.y || a.position.x - b.position.x
     })
   if (!nodes.length) {
-    toast.warn('画布上没有可优化的 H3 视频节点')
+    toast.warn('画布上没有可优化的视频或图片提示词节点')
     return
   }
-  optimizingAllVideos.value = true
+  optimizingAll.value = true
   const failed: string[] = []
   let processed = 0
   let stoppedByAuth = false
-  const concurrency = 5
+  const concurrency = 3
   try {
     for (let offset = 0; offset < nodes.length; offset += concurrency) {
       const batch = nodes.slice(offset, offset + concurrency)
@@ -657,8 +666,12 @@ async function optimizeAllVideoPrompts() {
               const shot = project.current?.shots.find((item) => item.id === node.data.shotId)
               if (!shot) throw new Error('找不到分镜')
               await optimizeShotVideoPrompt(shot)
-            } else {
+            } else if (node.type === 'videoGen' || node.type === 'shotVideo') {
               await optimizeFreeformVideoPrompt(node.id)
+            } else if (node.type === 'imageGen') {
+              await optimizeFreeformImagePrompt(node.id)
+            } else {
+              await optimizeEntityImagePrompt(node.id)
             }
             return { node, ok: true as const, message: '' }
           } catch (error) {
@@ -690,10 +703,10 @@ async function optimizeAllVideoPrompts() {
       const stopped = processed < nodes.length ? `；已停止，剩余 ${nodes.length - processed} 个未请求` : ''
       toast.warn(`已完成 ${succeeded}/${nodes.length} 个；${failed.length} 个失败${stopped}：${failed.slice(0, 2).join('；')}`, 10000)
     } else {
-      toast.success(`已按每批最多 ${concurrency} 个完成全部 ${nodes.length} 个视频提示词`)
+      toast.success(`已按每批最多 ${concurrency} 个完成全部 ${nodes.length} 个提示词`)
     }
   } finally {
-    optimizingAllVideos.value = false
+    optimizingAll.value = false
     optimizeAllProgress.value = ''
   }
 }
@@ -1235,12 +1248,12 @@ function goClassic() {
       <button
         class="bulk-optimize-btn"
         type="button"
-        :disabled="optimizingAllVideos"
-        title="按分镜顺序逐个优化所有 H3 视频节点提示词"
-        @click="optimizeAllVideoPrompts"
+        :disabled="optimizingAll"
+        title="按分镜顺序逐个优化所有视频和图片提示词"
+        @click="optimizeAllPrompts"
       >
         <CanvasToolbarIcon name="sparkles" :size="16" />
-        {{ optimizingAllVideos ? `优化中 ${optimizeAllProgress}` : '一键优化全部视频提示词' }}
+        {{ optimizingAll ? `优化中 ${optimizeAllProgress}` : '一键优化提示词' }}
       </button>
       <button
         class="icon-btn"

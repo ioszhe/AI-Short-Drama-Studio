@@ -624,8 +624,8 @@ function parseSettings(raw: string | null): AppSettings {
     return {
       ...defaults,
       ...parsed,
-      theme: 'dark',
-      aiMode: 'real',
+      theme: parsed.theme === 'light' ? 'light' : 'dark',
+      aiMode: parsed.aiMode === 'mock' ? 'mock' : 'real',
       llm: llm.active,
       llms: llm.list,
       activeLlmId: llm.activeId,

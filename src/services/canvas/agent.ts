@@ -429,9 +429,9 @@ export async function runAgentTurn(
         ...chat
       ],
       temperature: 0.2,
-      maxOutputTokens: 2000,
+      maxOutputTokens: 32768,
       signal: options.signal,
-      timeoutMs: 120_000
+      timeoutMs: 3_600_000
     })
     plan.actions = gateModeActions(
       applyPlayGate(
@@ -516,9 +516,9 @@ export async function runAgentTurn(
               }
             ],
             temperature: 0.1,
-            maxOutputTokens: 1200,
+            maxOutputTokens: 32768,
             signal: options.signal,
-            timeoutMs: 90_000
+            timeoutMs: 3_600_000
           })
           return applyPlayGate(
             dedupeActions(alignNewStoryActions(sanitizeActions(repaired.actions, baseText), baseText, history)),
@@ -539,9 +539,9 @@ export async function runAgentTurn(
               }
             ],
             temperature: 0.1,
-            maxOutputTokens: 2400,
+            maxOutputTokens: 32768,
             signal: options.signal,
-            timeoutMs: 120_000
+            timeoutMs: 3_600_000
           })
           const actions = observationFirst(applyPlayGate(
             dedupeActions(alignNewStoryActions(sanitizeActions(next.actions, baseText), baseText, history)),
@@ -794,9 +794,9 @@ ${memoryText ? `\n${memoryText}` : ''}`,
         ...chat
       ],
       temperature: 0.5,
-      maxOutputTokens: 1200,
+      maxOutputTokens: 32768,
       signal: options.signal,
-      timeoutMs: 90_000
+      timeoutMs: 3_600_000
   }
   let answered = await planStudioActions(questionPlan)
   let results: AgentToolResult[] = []

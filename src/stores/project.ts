@@ -799,6 +799,14 @@ export const useProjectStore = defineStore('project', () => {
   async function save() {
     const run = async () => {
       if (!current.value) return
+      // 桌面端新项目可能没有独立目录（例如从剧本创作页走裸 create() 建立的）。
+      // 保存前先给它建目录并切换 activeDir，避免 saveProject 退回全局 activeDir，
+      // 把新项目数据写进上一个已打开项目的 project.json 造成覆盖。
+      if (isDesktop() && !current.value.folderPath) {
+        const dir = await desktop().ensureProjectDir(current.value.name, current.value.id)
+        current.value.folderPath = dir
+        setActiveProjectDir(dir)
+      }
       const stamp = current.value.updatedAt
       await saveProject(current.value)
       lastSavedAt.value = Date.now()

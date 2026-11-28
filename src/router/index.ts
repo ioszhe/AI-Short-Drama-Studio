@@ -65,7 +65,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/scripts',
     name: 'scripts',
-    component: () => import('@/views/ScriptsView.vue'),
+    component: () => import('@/views/HomeView.vue'),
     meta: { step: null, label: '剧本' }
   },
   {

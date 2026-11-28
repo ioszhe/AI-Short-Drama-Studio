@@ -116,6 +116,15 @@ function turnOffChain() {
   toast.success('已切回自动模式：每镜按自己的参考图出片。')
 }
 
+/** 开启项目级首尾帧链：第 2 镜起自动接上一镜末帧 */
+function turnOnChain() {
+  const p = project.current
+  if (!p) return
+  p.settings = { ...p.settings, h3ShotChainMode: 'fl2va' }
+  void project.save()
+  toast.success('已开启首尾帧链：第 2 镜起自动接上一镜末帧，画帧和出片按镜号串行。')
+}
+
 /** 真正的第 1 镜：删过镜头后 index 不一定连续，按排序后的位置认 */
 const firstShotId = computed(
   () => [...shots.value].sort((a, b) => a.index - b.index)[0]?.id ?? ''
@@ -385,6 +394,15 @@ function next() {
           因为这一镜的起始帧要接着上一镜的结束帧 —— 并发会把衔接丢掉。凑不齐首尾帧的镜头会自动退回常规出片，不会卡住。
         </span>
         <button class="chain-off" @click="turnOffChain">切回自动模式</button>
+      </div>
+    </GlassCard>
+
+    <GlassCard v-else-if="!fl2vaChain && !isDigitalHuman" padding="md" class="chain-card">
+      <div class="chain-row">
+        <span>
+          🔗 首尾帧链未开启。开启后第 2 镜起自动接上一镜视频末帧，画帧和出片按镜号串行，保证镜头间连续；凑不齐首尾帧的镜头会自动退回常规出片。
+        </span>
+        <button class="chain-off" @click="turnOnChain">开启首尾帧链</button>
       </div>
     </GlassCard>
 

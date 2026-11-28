@@ -128,7 +128,7 @@ async function studioLlmFetch(input: RequestInfo | URL, init?: RequestInit): Pro
     url: request.url,
     authorization: request.headers.get('authorization') || '',
     body,
-    timeoutMs: 120_000
+    timeoutMs: 3_600_000
   })
   if (request.signal.aborted) throw new DOMException('任务已取消', 'AbortError')
   return new Response(res.text, {
@@ -173,9 +173,9 @@ export async function planStudioActions(options: {
     messages: options.messages,
     ...(enabled.size ? { tools, toolChoice: 'auto' as const } : {}),
     temperature: options.temperature ?? 0.2,
-    maxOutputTokens: options.maxOutputTokens ?? 2000,
+    maxOutputTokens: options.maxOutputTokens ?? 32768,
     abortSignal: options.signal,
-    timeout: options.timeoutMs ?? 120_000,
+    timeout: options.timeoutMs ?? 3_600_000,
     maxRetries: 1
   })
 

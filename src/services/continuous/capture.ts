@@ -650,7 +650,7 @@ async function askForPictures(input: {
       provider: input.provider,
       jsonMode: true,
       temperature: 0.1,
-      maxTokens: 1200,
+      maxTokens: 8192,
       timeoutMs: input.provider === 'vision' ? 180_000 : 120_000,
       signal: input.signal,
       messages: [

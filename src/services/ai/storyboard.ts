@@ -547,9 +547,9 @@ async function auditStoryboardNarrative(
       model,
       temperature: 0.1,
       jsonMode: true,
-      maxTokens: 2400,
+      maxTokens: 8192,
       signal: input.signal,
-      timeoutMs: 300_000
+      timeoutMs: 3_600_000
     })
     const raw = parseJsonRobust(response.content)
     return (Array.isArray(raw?.issues) ? raw.issues : [])
@@ -654,7 +654,7 @@ async function repairStoryboardOnce(
     jsonMode: true,
     maxTokens: 14000,
     signal: input.signal,
-    timeoutMs: 75_000
+    timeoutMs: 3_600_000
   })
   return normalizeStoryboard(await parseJsonWithModelRepair(repair.content, input, '质量修订稿'), {
     style: input.style,
@@ -694,9 +694,9 @@ async function ensureStoryboardQuality(
   return current
 }
 
-const SHOT_OUTLINE_TIMEOUT_MS = 60_000
-const FILM_SHOT_OUTLINE_TIMEOUT_MS = 180_000
-const SHOT_EXPAND_TIMEOUT_MS = 45_000
+const SHOT_OUTLINE_TIMEOUT_MS = 3_600_000
+const FILM_SHOT_OUTLINE_TIMEOUT_MS = 3_600_000
+const SHOT_EXPAND_TIMEOUT_MS = 3_600_000
 const SHOT_EXPAND_CONCURRENCY = 5
 const SHOT_BATCH_CONCURRENCY = 3
 const SHOTS_PER_BATCH = 3
@@ -990,9 +990,9 @@ ${batch.nextHint ? `\n下一工作包开头（只用于留下末态，不要提�
       // 不强制 response_format：部分兼容接口在并发 JSON 约束下会一直推理到超时。
       // 提示仍优先要 JSON，同时下方解析器接受普通分镜文本。
       jsonMode: false,
-      maxTokens: Math.max(3200, limit * 1300),
+      maxTokens: Math.max(8192, limit * 1300),
       signal: input.signal,
-      timeoutMs: retry ? FILM_SHOT_OUTLINE_TIMEOUT_MS : 90_000
+      timeoutMs: retry ? FILM_SHOT_OUTLINE_TIMEOUT_MS : 3_600_000
     })
   try {
     const response = await ask()
@@ -1023,7 +1023,7 @@ ${batch.nextHint ? `\n下一工作包开头（只用于留下末态，不要提�
             { role: 'system', content: `你是摄影指导，只局部扩写不合格镜头的 videoPrompt。${DIRECTOR_TIMELINE_SPEC}\n以本镜原有剧情和剧本原文为准。不得借用相邻镜剧情，不得修改镜数、人物、场景、时长和对白，不得改动或新增屏显台词。只返回 JSON：{"shots":[{"index":0,"videoPrompt":"…"}]}；index 使用输入原值。` },
             { role: 'user', content: `剧本片段：\n${batch.excerpt}\n视觉约束：\n${directives}\n待修镜头：\n${JSON.stringify(weak)}` }
           ],
-          model, temperature: 0.2, maxTokens: Math.max(1600, weak.length * 1000),
+          model, temperature: 0.2, maxTokens: Math.max(8192, weak.length * 1000),
           signal: input.signal, timeoutMs: SHOT_EXPAND_TIMEOUT_MS
         })
         const patches = parseBatch(revision.content)
@@ -1289,7 +1289,7 @@ ${play}`
     model,
     temperature: film ? 0.35 : 0.4,
     jsonMode: false,
-    maxTokens: film ? 12288 : 2500,
+    maxTokens: film ? 12288 : 8192,
     signal: input.signal,
     timeoutMs: film ? FILM_SHOT_OUTLINE_TIMEOUT_MS : SHOT_OUTLINE_TIMEOUT_MS
   })
@@ -1355,7 +1355,7 @@ ${extras?.sceneSlice ? `\n本场剧本原文：\n${extras.sceneSlice}` : ''}
       model,
       temperature: 0.25,
       jsonMode: true,
-      maxTokens: 1800,
+      maxTokens: 8192,
       signal: input.signal,
       timeoutMs: SHOT_EXPAND_TIMEOUT_MS
     })
@@ -1434,9 +1434,9 @@ async function realStoryboard(
       provider: 'vision',
       messages: [{ role: 'user', content: visualContent }],
       temperature: 0.1,
-      maxTokens: 1800,
+      maxTokens: 8192,
       signal: input.signal,
-      timeoutMs: 60_000
+      timeoutMs: 3_600_000
     })
     productNote += `\n\n【视觉工具识别结果（只作事实依据）】\n${visual.content.slice(0, 8_000)}`
   }
@@ -1547,7 +1547,7 @@ ${stylePriority}
           const part = await runPart(
             '道具',
             '你只提炼成片里会反复入镜的同一件道具。不要人物，不要地点，不要把衣服、鞋、发型当道具。只有被寻找、交接、反复特写的独立物件才算，例如黑领带、零食罐、同一把钥匙。name 用剧本短名，2到8个字。description 只写形状、材质、颜色、新旧和辨识点，不写房间。只输出 JSON：{"props":[{"name":"黑领带","description":"窄版黑色丝绸领带，尖端有细金属夹"}]}。没有就输出 {"props":[]}。',
-            1800,
+            8192,
             PLAY_LLM_TIMEOUT_MS,
             (raw) => Array.isArray(raw?.props)
           )
@@ -1580,7 +1580,7 @@ ${stylePriority}
         onProgress?.(`剧本里已有人物设定，直接落下 ${playPeople.length} 个角色`)
         subjectPart = { raw: { subjects: playPeople }, model: parallelModel }
       } else {
-        subjectPart = await runPart('人物', subjectSystem, 4000, PLAY_LLM_TIMEOUT_MS)
+        subjectPart = await runPart('人物', subjectSystem, 8192, PLAY_LLM_TIMEOUT_MS)
       }
       const rows = Array.isArray(subjectPart.raw?.subjects) ? subjectPart.raw.subjects : playPeople
       if (!rows.length) throw new Error('提炼人物失败：剧本里没有人物节或对白名，模型也没给出名单')
@@ -3192,9 +3192,9 @@ async function ensurePlayNarrativeContinuity(
       model,
       temperature: 0.1,
       jsonMode: true,
-      maxTokens: 2400,
+      maxTokens: 8192,
       signal: input.signal,
-      timeoutMs: 300_000
+      timeoutMs: 3_600_000
     })
     const audited = parseJsonRobust(audit.content)
     const issues = (Array.isArray(audited?.issues) ? audited.issues : [])
@@ -3363,7 +3363,7 @@ ${scaleBrief}`
     model,
     temperature: 0.5,
     useProviderOutputLimit: true,
-    timeoutMs: 300_000,
+    timeoutMs: 3_600_000,
     signal: input.signal
   })
   assertScriptCompletion(resp)

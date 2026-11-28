@@ -201,9 +201,9 @@ async function detectIntentWithLlm(
     ],
     temperature: 0,
     jsonMode: true,
-    maxTokens: 60,
+    maxTokens: 8192,
     signal,
-    timeoutMs: 300_000
+    timeoutMs: 3_600_000
   })
   const kind = parseIntentJson(resp.content || '')
   if (kind) return intent(kind)

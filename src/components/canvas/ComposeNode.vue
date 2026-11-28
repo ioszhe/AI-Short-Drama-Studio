@@ -184,7 +184,7 @@ async function compose() {
   height: 148px;
   overflow: hidden;
   border-radius: 6px 6px 0 0;
-  background: #16161c;
+  background: var(--color-bg-3);
 }
 .player {
   width: 100%;

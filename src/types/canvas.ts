@@ -164,6 +164,10 @@ export interface CanvasNode {
     lastFrameAssetId?: string
     /** AutoDL / 万相进行中任务，重试时先查结果 */
     videoTaskId?: string
+    /** 末帧续拍节点：图1不固定，生成时从 tailSourceNodeId 视频的末帧自动填入。 */
+    tailContinuation?: boolean
+    /** 续拍链上游视频节点 id，用于取末帧 + 顺序依赖检查。 */
+    tailSourceNodeId?: string
     /** 音频节点选用的 TTS 模型。只有声音复刻类模型才使用参考音频。 */
     ttsModel?: string
     referenceAudioAssetId?: string

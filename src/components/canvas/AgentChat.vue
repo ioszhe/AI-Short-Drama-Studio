@@ -5,7 +5,7 @@ import { runContinuousTurn } from '@/services/continuous/capture'
 import { editSelectedCanvasText, isDirectNodeShortcut, isSelectedTextEdit, runSelectedNodeShortcut } from '@/services/canvas/selectedText'
 import { rebuildCanvasGraph } from '@/services/canvas/layout'
 import { friendlyAiError, isAbortError, isTimeoutAbort } from '@/services/ai/abort'
-import { appendAgentMessage, getAgentState, setAgentAutonomy } from '@/services/canvas/taskStore'
+import { appendAgentMessage, getAgentState, replaceAgentMessages, setAgentAutonomy } from '@/services/canvas/taskStore'
 import { estimateRequestText } from '@/services/canvas/toolRegistry'
 import { onCanvasActivity, type CanvasActivity } from '@/services/canvas/canvasBridge'
 import { nextPipelineStep } from '@/services/canvas/pipeline'
@@ -17,7 +17,7 @@ import { SCRIPT_REFERENCE_OPTIONS, normalizeScriptReference } from '@/services/a
 import type { VideoGenModel } from '@/types'
 import type { AgentAttachment } from '@/services/canvas/attachments'
 import type { TraceRow, TraceStatus } from '@/services/canvas/agentTrace'
-import type { AgentAutonomy, AspectRatio, CanvasNode, VideoResolution } from '@/types'
+import type { AgentAutonomy, AgentChatMessage, AspectRatio, CanvasNode, VideoResolution } from '@/types'
 import AgentRichText from './AgentRichText.vue'
 import AgentTraceList from './AgentTraceList.vue'
 import {
@@ -30,6 +30,7 @@ import {
   pickDirectorSkillFile,
   pickDirectorSkillFolder
 } from '@/services/settings/directorSkill'
+import { llmChoiceKey, llmModelGroups, parseLlmChoiceKey } from '@/stores/settings'
 
 const props = withDefaults(
   defineProps<{
@@ -198,12 +199,14 @@ function placeSkillPanel() {
 function placeComposerPanels() {
   placePrefPanel()
   placeSkillPanel()
+  placeModelPanel()
 }
 
 function togglePrefPanel() {
   prefOpen.value = !prefOpen.value
   if (prefOpen.value) {
     skillOpen.value = false
+    modelOpen.value = false
     prefStyle.value = {}
     nextTick(placePrefPanel)
   }
@@ -217,6 +220,7 @@ function toggleSkillPanel() {
   skillOpen.value = !skillOpen.value
   if (skillOpen.value) {
     prefOpen.value = false
+    modelOpen.value = false
     skillStyle.value = {}
     nextTick(placeSkillPanel)
   }
@@ -224,6 +228,62 @@ function toggleSkillPanel() {
 
 function closeSkillPanel() {
   skillOpen.value = false
+}
+
+/* ── 模型切换：画布内直接换语言模型，与写剧本共用同一份默认模型 ── */
+const llmGroups = computed(() => llmModelGroups(settings.config.llms ?? []))
+const llmModelCount = computed(() => llmGroups.value.reduce((n, g) => n + g.models.length, 0))
+const llmChoice = computed({
+  get() {
+    const id = settings.config.activeLlmId
+    const model = settings.config.llm.model
+    return id && model ? llmChoiceKey(id, model) : ''
+  },
+  set(v: string) {
+    const parsed = parseLlmChoiceKey(v)
+    if (!parsed) return
+    settings.selectLlmModel(parsed.profileId, parsed.model)
+    void settings.flush()
+  }
+})
+/** 按钮上显示当前模型名；没有模型时显示占位 */
+const activeLlmLabel = computed(() => settings.config.llm.model?.trim() || '模型')
+const llmChoiceOptions = computed(() =>
+  llmGroups.value.flatMap((g) =>
+    g.models.map((m) => ({
+      key: llmChoiceKey(g.id, m),
+      group: g.name,
+      model: m
+    }))
+  )
+)
+
+const modelOpen = ref(false)
+const modelBtn = ref<HTMLElement | null>(null)
+const modelPanel = ref<HTMLElement | null>(null)
+const modelStyle = ref<Record<string, string>>({})
+
+function placeModelPanel() {
+  const style = placeAnchoredPanel(modelBtn.value, 320)
+  if (style) modelStyle.value = style
+}
+
+function toggleModelPanel() {
+  if (!llmModelCount.value) {
+    toast.warn('还没有可用的语言模型，先去「设置 → 语言模型」添加')
+    return
+  }
+  modelOpen.value = !modelOpen.value
+  if (modelOpen.value) {
+    prefOpen.value = false
+    skillOpen.value = false
+    modelStyle.value = {}
+    nextTick(placeModelPanel)
+  }
+}
+
+function closeModelPanel() {
+  modelOpen.value = false
 }
 
 function pickStorySkill(id: string) {
@@ -428,7 +488,8 @@ const polishChips = [
   { label: '按剧情对齐', text: '对照剧本，只写这一镜该发生的事，不改原文格式' }
 ]
 
-onMounted(() => {
+/** 按当前项目加载聊天记录：切换项目（含画布页内新建项目）时重置聊天区 */
+function loadFeedFromProject() {
   const saved = getAgentState()
   autonomy.value = 'gated'
   void setAgentAutonomy('gated')
@@ -441,13 +502,32 @@ onMounted(() => {
         role: message.role as 'user' | 'assistant',
         content: message.content
       }))
+  } else {
+    feed.value = [{ id: 'welcome', type: 'msg', role: 'assistant', content: WELCOME }]
   }
+  trace.value = []
+  canvasTrace.value = []
+  log.value = ''
+  input.value = ''
+  attachments.value = []
+}
+
+onMounted(() => {
+  loadFeedFromProject()
   window.addEventListener('pointerdown', onDocPointer, true)
   window.addEventListener('resize', placeComposerPanels)
   window.addEventListener('scroll', placeComposerPanels, true)
   window.addEventListener('keydown', onGlobalKey, true)
   offActivity = onCanvasActivity(applyCanvasActivity)
 })
+
+// 项目切换（新建 / 打开）时清空上个项目的聊天记录
+watch(
+  () => project.current?.id,
+  () => {
+    loadFeedFromProject()
+  }
+)
 
 onBeforeUnmount(() => {
   window.removeEventListener('pointerdown', onDocPointer, true)
@@ -461,14 +541,17 @@ function onGlobalKey(ev: KeyboardEvent) {
   if (ev.key !== 'Escape') return
   if (prefOpen.value) closePrefPanel()
   if (skillOpen.value) closeSkillPanel()
+  if (modelOpen.value) closeModelPanel()
 }
 
 function onDocPointer(ev: PointerEvent) {
   const el = ev.target as HTMLElement | null
   const inPref = !!el && (!!el.closest('.pref-pop') || !!prefPanel.value?.contains(el))
   const inSkill = !!el && (!!el.closest('.skill-pop') || !!skillPanel.value?.contains(el))
+  const inModel = !!el && (!!el.closest('.model-pop') || !!modelPanel.value?.contains(el))
   if (!el?.closest('.bar-pop') && !inPref) closePrefPanel()
   if (!el?.closest('.bar-pop') && !inSkill) closeSkillPanel()
+  if (!el?.closest('.bar-pop') && !inModel) closeModelPanel()
 }
 
 async function scrollToEnd() {
@@ -719,6 +802,50 @@ async function copyMsg(id: string, text: string) {
   msgTimer = setTimeout(() => (copiedMsg.value = ''), 1500)
 }
 
+/** 编辑 / 删除 / 截断重发消息 */
+const editingId = ref('')
+const editingText = ref('')
+
+/** 把当前 feed 里的真实消息（去掉欢迎语）同步回项目持久化 */
+async function persistFeedMessages() {
+  const msgs: AgentChatMessage[] = feed.value
+    .filter((item): item is Extract<FeedItem, { type: 'msg' }> => item.type === 'msg' && item.id !== 'welcome')
+    .map((item, i) => ({ id: `persist-${i}`, role: item.role, content: item.content, createdAt: Date.now() }))
+  await replaceAgentMessages(msgs)
+}
+
+function startEdit(item: Extract<FeedItem, { type: 'msg' }>) {
+  if (busy.value || item.role !== 'user') return
+  // 带附件的消息展示时附了 📎 行，编辑时去掉，回到原始提问文本
+  editingText.value = item.content.replace(/\n+📎 [^\n]*$/, '')
+  editingId.value = item.id
+}
+
+function cancelEdit() {
+  editingId.value = ''
+  editingText.value = ''
+}
+
+/** ChatGPT 式重发：截掉这条之后的所有消息和执行记录，用编辑后的文本重新提问 */
+async function saveEdit() {
+  const text = editingText.value.trim()
+  const id = editingId.value
+  if (!id || !text || busy.value) return
+  const idx = feed.value.findIndex((item) => item.id === id)
+  if (idx < 0) return
+  cancelEdit()
+  feed.value = feed.value.slice(0, idx)
+  await persistFeedMessages()
+  await sendText(text)
+}
+
+async function deleteMsg(id: string) {
+  if (busy.value || id === 'welcome') return
+  if (editingId.value === id) cancelEdit()
+  feed.value = feed.value.filter((item) => item.id !== id)
+  await persistFeedMessages()
+}
+
 async function send() {
   await sendText(input.value)
 }
@@ -750,20 +877,67 @@ function visibleRows(rows: TraceRow[]) {
       <template v-for="item in feed" :key="item.id">
         <div v-if="item.type === 'msg'" class="msg" :class="item.role">
           <div class="bubble">
-            <AgentRichText :content="item.content" />
-            <button
-              v-if="item.role === 'assistant'"
-              type="button"
-              class="bubble-copy"
-              :class="{ ok: copiedMsg === item.id }"
-              :title="copiedMsg === item.id ? '已复制' : '复制这条回复'"
-              @click="copyMsg(item.id, item.content)"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" rx="2" />
-                <path d="M5 15V5a2 2 0 0 1 2-2h8" />
-              </svg>
-            </button>
+            <template v-if="editingId === item.id">
+              <textarea
+                v-model="editingText"
+                class="msg-edit"
+                rows="4"
+                @keydown.enter.exact.prevent="saveEdit"
+                @keydown.esc.exact.prevent="cancelEdit"
+              />
+              <div class="edit-bar">
+                <button type="button" class="edit-btn" :disabled="busy" @click="cancelEdit">取消</button>
+                <button
+                  type="button"
+                  class="edit-btn go"
+                  :disabled="!editingText.trim() || busy"
+                  title="截断这条之后的内容并重新提问"
+                  @click="saveEdit"
+                >
+                  重发
+                </button>
+              </div>
+            </template>
+            <template v-else>
+              <AgentRichText :content="item.content" />
+              <button
+                v-if="item.role === 'assistant'"
+                type="button"
+                class="bubble-copy"
+                :class="{ ok: copiedMsg === item.id }"
+                :title="copiedMsg === item.id ? '已复制' : '复制这条回复'"
+                @click="copyMsg(item.id, item.content)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15V5a2 2 0 0 1 2-2h8" />
+                </svg>
+              </button>
+              <button
+                v-if="item.role === 'user'"
+                type="button"
+                class="bubble-edit"
+                :disabled="busy"
+                title="编辑并重发（会撤掉这条之后的内容）"
+                @click="startEdit(item)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z" />
+                </svg>
+              </button>
+              <button
+                v-if="item.id !== 'welcome'"
+                type="button"
+                class="bubble-del"
+                :disabled="busy"
+                title="删除这条消息"
+                @click="deleteMsg(item.id)"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6" />
+                </svg>
+              </button>
+            </template>
           </div>
         </div>
         <div v-else class="turn">
@@ -946,6 +1120,48 @@ function visibleRows(rows: TraceRow[]) {
                 <p class="pref-hint">写剧本时参考内置写作方法和原创对白示例；自动匹配按题材关键词选择，与剧本管理同步。</p>
                 <div class="knowledge-grid"><button v-for="item in SCRIPT_REFERENCE_OPTIONS" :key="item.value" type="button" class="knowledge-option" :class="{ on: scriptReferenceType === item.value }" @click="scriptReferenceType = item.value">{{ item.label }}</button></div>
               </div>
+              </div>
+            </Teleport>
+          </div>
+          <div class="bar-pop model-pop">
+            <button
+              ref="modelBtn"
+              type="button"
+              class="bar-btn pref-btn model-btn"
+              :class="{ on: modelOpen }"
+              :disabled="busy"
+              :title="`语言模型：${activeLlmLabel}（画布聊天与写剧本共用）`"
+              @click.stop="toggleModelPanel"
+            >
+              <svg viewBox="0 0 24 24" class="pref-icon" aria-hidden="true">
+                <path d="M12 4.5 15 10l6 1-4.5 4.2 1.1 6L12 18.2 6.4 21.2 7.5 15.2 3 11l6-1z" />
+              </svg>
+              <span class="model-btn-label">{{ activeLlmLabel }}</span>
+              <i />
+            </button>
+            <Teleport to="body">
+              <div
+                v-if="modelOpen"
+                ref="modelPanel"
+                class="pref-panel model-panel"
+                :class="{ floating: true }"
+                :style="modelStyle"
+                @click.stop
+              >
+                <p class="model-panel-head">语言模型<span>画布聊天与写剧本共用，切换即生效</span></p>
+                <label
+                  v-for="opt in llmChoiceOptions"
+                  :key="opt.key"
+                  class="model-option"
+                  :class="{ on: opt.key === llmChoice }"
+                >
+                  <input v-model="llmChoice" type="radio" :value="opt.key" />
+                  <span class="model-option-text">
+                    <b>{{ opt.model }}</b>
+                    <small>{{ opt.group }}</small>
+                  </span>
+                </label>
+                <p v-if="!llmChoiceOptions.length" class="pref-hint">还没有可用的模型，先去「设置 → 语言模型」添加。</p>
               </div>
             </Teleport>
           </div>
@@ -1223,6 +1439,7 @@ function visibleRows(rows: TraceRow[]) {
   color: var(--nb-t2);
 }
 .msg.user .bubble {
+  position: relative;
   max-width: 88%;
   padding: 8px 12px;
   background: var(--nb-accent-soft);
@@ -1235,7 +1452,9 @@ function visibleRows(rows: TraceRow[]) {
   background: var(--nb-bg-2);
   border: 1px solid var(--nb-line-2);
 }
-.bubble-copy {
+.bubble-copy,
+.bubble-del,
+.bubble-edit {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -1254,19 +1473,31 @@ function visibleRows(rows: TraceRow[]) {
   align-items: center;
   justify-content: center;
 }
-.msg:hover .bubble-copy {
+.bubble-del {
+  right: 28px;
+}
+.msg:hover .bubble-copy,
+.msg:hover .bubble-del,
+.msg:hover .bubble-edit {
   opacity: 1;
 }
-.bubble-copy:hover {
+.bubble-copy:hover,
+.bubble-del:hover,
+.bubble-edit:hover {
   color: var(--nb-t1);
   background: var(--nb-bg-4);
+}
+.bubble-del:hover {
+  color: #e5484d;
 }
 .bubble-copy.ok {
   opacity: 1;
   color: var(--nb-success);
   background: var(--nb-success-soft);
 }
-.bubble-copy svg {
+.bubble-copy svg,
+.bubble-del svg,
+.bubble-edit svg {
   width: 12px;
   height: 12px;
   fill: none;
@@ -1274,6 +1505,51 @@ function visibleRows(rows: TraceRow[]) {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+.msg-edit {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.6;
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--nb-line-accent);
+  background: var(--nb-bg-1);
+  color: var(--nb-t1);
+}
+.msg-edit:focus {
+  outline: none;
+  border-color: var(--nb-accent);
+}
+.edit-bar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.edit-btn {
+  padding: 3px 12px;
+  border-radius: 4px;
+  border: 1px solid var(--nb-line-2);
+  background: var(--nb-bg-2);
+  color: var(--nb-t2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.edit-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.edit-btn.go {
+  background: var(--nb-accent-soft);
+  border-color: var(--nb-line-accent);
+  color: var(--nb-t1);
+}
+.edit-btn.go:not(:disabled):hover {
+  background: var(--nb-accent);
+  color: #fff;
 }
 .turn {
   display: flex;
@@ -1391,6 +1667,9 @@ textarea {
   font-size: 13px;
   line-height: 1.55;
 }
+textarea::placeholder {
+  color: var(--chat-ph, var(--nb-t4));
+}
 .bar {
   display: flex;
   flex-wrap: wrap;
@@ -1506,6 +1785,71 @@ textarea {
 .pref-btn.on {
   color: var(--color-text-1);
   background: var(--color-fill);
+}
+/* ── 模型切换 ── */
+.model-btn {
+  max-width: 168px;
+}
+.model-btn-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-panel {
+  padding: 8px;
+}
+.model-panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 2px 4px 8px;
+  color: var(--nb-t1);
+  font-size: 12px;
+  font-weight: 600;
+}
+.model-panel-head span {
+  color: var(--color-text-4);
+  font-size: 10.5px;
+  font-weight: 400;
+}
+.model-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.model-option:hover {
+  background: var(--color-fill-hover);
+}
+.model-option.on {
+  background: var(--nb-accent-soft);
+}
+.model-option input {
+  margin: 0;
+  accent-color: var(--nb-accent);
+}
+.model-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+.model-option-text b {
+  color: var(--nb-t1);
+  font-size: 12px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-option-text small {
+  color: var(--color-text-4);
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .skill-panel {
   width: 560px;

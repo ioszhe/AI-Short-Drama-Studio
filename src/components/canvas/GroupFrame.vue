@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useProjectStore, useToastStore } from '@/stores'
-import { groupGenerateJobId, runExtractGroup, runGenerateGroup } from '@/services/canvas/runner'
+import { groupFillJobId, groupGenerateJobId, runExtractGroup, runFillGroup, runGenerateGroup } from '@/services/canvas/runner'
 import { isNodeRunning } from '@/services/canvas/jobs'
 import { isPlayReady } from '@/services/ai'
 import { friendlyAiError, shouldToastAiError } from '@/services/ai/abort'
@@ -34,7 +34,8 @@ const generatable = computed(
 )
 const running = computed(() => isNodeRunning(props.id))
 const generating = computed(() => isNodeRunning(groupGenerateJobId(props.id)))
-const busy = computed(() => running.value || generating.value)
+const filling = computed(() => isNodeRunning(groupFillJobId(props.id)))
+const busy = computed(() => running.value || generating.value || filling.value)
 const playReady = computed(
   () => isPlayReady(project.current?.script) || Boolean((project.current?.script?.content || '').trim())
 )
@@ -72,9 +73,11 @@ const btnLabel = computed(() => {
   return hasItems.value ? '重新提取' : '提取分镜'
 })
 const genLabel = computed(() => (generating.value ? '生成中' : '一键生成'))
+const fillLabel = computed(() => (filling.value ? '补缺中' : '补缺'))
 const overlayLabel = computed(() => {
   if (running.value) return btnLabel.value
   if (generating.value && childCount.value) return `生成中 ${runningChildCount.value}/${childCount.value}`
+  if (filling.value) return '补缺中'
   return genLabel.value
 })
 
@@ -126,6 +129,24 @@ async function generateAll(ev: Event) {
     if (shouldToastAiError(e)) toast.error(friendlyAiError(e))
   }
 }
+
+async function fillMissing(ev: Event) {
+  ev.stopPropagation()
+  if (busy.value || !generatable.value || !hasItems.value) return
+  if (
+    (props.data.kind === 'shot' || props.data.kind === 'frames' || props.data.kind === 'video') &&
+    !isPlayApproved(project.current)
+  ) {
+    toast.warn(PLAY_GATE_MSG)
+    return
+  }
+  try {
+    await runFillGroup(props.id)
+    toast.success('补缺完成：已有的都已跳过')
+  } catch (e) {
+    if (shouldToastAiError(e)) toast.error(friendlyAiError(e))
+  }
+}
 </script>
 
 <template>
@@ -156,6 +177,18 @@ async function generateAll(ev: Event) {
           @pointerdown.stop
         >
           {{ genLabel }}
+        </button>
+        <button
+          v-if="generatable"
+          type="button"
+          class="gframe-btn fill"
+          :disabled="busy || !hasItems"
+          title="只补这一组里还没有产物的节点，已有的跳过"
+          @click="fillMissing"
+          @mousedown.stop
+          @pointerdown.stop
+        >
+          {{ fillLabel }}
         </button>
       </div>
     </div>
@@ -214,6 +247,10 @@ async function generateAll(ev: Event) {
 }
 .gframe-btn.gen {
   border-color: rgba(255, 255, 255, 0.22);
+}
+.gframe-btn.fill {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--color-text-2);
 }
 .gframe-btn:hover:not(:disabled) {
   background: var(--color-accent);

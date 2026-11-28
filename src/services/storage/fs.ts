@@ -69,6 +69,25 @@ export async function saveProject(project: Project): Promise<void> {
   if (!isDesktop()) throw new Error('fs backend 仅桌面端')
   const dir = project.folderPath || activeDir
   if (!dir) throw new Error('项目没有文件夹路径')
+  // 兜底防御：folderPath 缺失时退回全局 activeDir，必须确认该目录确实属于当前项目。
+  // 否则一个新项目（无 folderPath）会把数据写进上一个已打开项目的 project.json，
+  // 把已完成项目覆盖成未验收状态。
+  if (!project.folderPath) {
+    const jsonPath = await desktop().join(dir, 'project.json')
+    if (await desktop().exists(jsonPath)) {
+      let existing: Project | null = null
+      try {
+        existing = JSON.parse(await desktop().readText(jsonPath)) as Project
+      } catch {
+        throw new Error(`拒绝保存：目录 ${dir} 的 project.json 无法解析，为避免覆盖已中止`)
+      }
+      if (existing?.id && existing.id !== project.id) {
+        throw new Error(
+          `拒绝保存：目录 ${dir} 属于项目 ${existing.id}，与当前项目 ${project.id} 不一致`
+        )
+      }
+    }
+  }
   const jsonPath = await desktop().join(dir, 'project.json')
   const plain = toPlain(project)
   await desktop().writeText(jsonPath, JSON.stringify(plain, null, 2))

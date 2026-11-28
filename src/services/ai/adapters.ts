@@ -574,7 +574,8 @@ export async function httpCustomMediaGenerate(opts: {
     const timeoutMs = kind === 'video' ? 15 * 60_000 : 6 * 60_000
     while (Date.now() - started < timeoutMs) {
       if (opts.signal?.aborted) throw new Error('已取消')
-      await new Promise((r) => setTimeout(r, 1500))
+      // 生图/视频任务轮询间隔改为 5 秒，减少请求压力
+      await new Promise((r) => setTimeout(r, kind === 'image' || kind === 'video' ? 5000 : 1500))
       const pollUrl = /^https?:\/\//i.test(pollTpl)
         ? pollTpl.replace(/\{id\}/g, encodeURIComponent(taskId))
         : joinUrl(opts.baseUrl, pollTpl.replace(/\{id\}/g, encodeURIComponent(taskId)))
@@ -709,6 +710,73 @@ function buildMultipart(
 }
 
 /**
+ * 参考图上传缓存（内容级去重）：
+ * - 用图片内容 hash 当文件名，同一张图永远同名，跨多次生成/多档位复用；
+ * - 固定上传到 ComfyUI input 的 juliu-cache 子目录，方便整目录清理；
+ * - overwrite=true，同图重传覆盖同一文件，不会堆积随机垃圾文件。
+ * key 带 baseUrl，避免不同服务器之间串用文件名。
+ */
+const COMFY_UPLOAD_CACHE_KEY = 'ai-cut:comfy-upload-cache'
+const COMFY_UPLOAD_TTL = 24 * 60 * 60 * 1000 // 24h 过期：清了 juliu-cache 目录后能自愈重传，不会指向已删文件
+const COMFY_UPLOAD_SUBFOLDER = 'juliu-cache'
+
+type ComfyCacheVal = { name: string; ts: number }
+
+/**
+ * 上传缓存持久化到 localStorage：生成的图再当参考图时，内容字节一致 → 内容 hash 一致 → 直接复用
+ * ComfyUI input 里的同名文件，跨刷新/跨项目都不重复上传。24h 过期避免清理目录后误命中。
+ */
+function loadComfyUploadCache(): Map<string, ComfyCacheVal> {
+  try {
+    const raw = localStorage.getItem(COMFY_UPLOAD_CACHE_KEY)
+    const arr = raw ? JSON.parse(raw) : []
+    const m = new Map<string, ComfyCacheVal>()
+    if (Array.isArray(arr)) {
+      for (const [k, v] of arr) {
+        if (typeof v === 'string') m.set(k, { name: v, ts: Date.now() }) // 兼容旧格式
+        else if (v && typeof v.name === 'string' && typeof v.ts === 'number') m.set(k, v)
+      }
+    }
+    return m
+  } catch {
+    return new Map()
+  }
+}
+const comfyUploadCache = loadComfyUploadCache()
+function persistComfyUploadCache() {
+  try {
+    // 控制体积：最多保留 2000 条，超出删最早的（Map 保持插入顺序）。
+    if (comfyUploadCache.size > 2000) {
+      const extra = comfyUploadCache.size - 2000
+      const keys = comfyUploadCache.keys()
+      for (let i = 0; i < extra; i++) {
+        const k = keys.next().value
+        if (k !== undefined) comfyUploadCache.delete(k)
+      }
+    }
+    // 顺手清掉过期项
+    const now = Date.now()
+    for (const [k, v] of comfyUploadCache) {
+      if (now - v.ts > COMFY_UPLOAD_TTL) comfyUploadCache.delete(k)
+    }
+    localStorage.setItem(COMFY_UPLOAD_CACHE_KEY, JSON.stringify([...comfyUploadCache]))
+  } catch {
+    /* 超出 localStorage 配额时退化为仅内存缓存，不影响功能 */
+  }
+}
+
+/** 无依赖的内容 hash：两个不同种子的 FNV-1a 32 位拼成 64 位，够用来当缓存文件名。 */
+function hashBytes(bytes: Uint8Array): string {
+  let h1 = 0x811c9dc5
+  let h2 = 0x9e3779b9
+  for (let i = 0; i < bytes.length; i++) {
+    h1 = Math.imul(h1 ^ bytes[i], 0x01000193) >>> 0
+    h2 = Math.imul(h2 ^ bytes[i], 0x85ebca6b) >>> 0
+  }
+  return h1.toString(36).padStart(7, '0') + h2.toString(36).padStart(7, '0')
+}
+
+/**
  * 参考图 / 尾帧 / 音频必须先传到 Comfy，拿到它在 input 目录里的文件名后写进节点。
  * 直接把 data URL 塞给 LoadImage 是无效的——Comfy 只认自己目录里的文件名。
  */
@@ -721,8 +789,22 @@ async function uploadComfyMedia(opts: {
   onProgress?: (msg: string) => void
 }): Promise<string> {
   const { bytes, mime } = dataUrlToBytes(opts.dataUrl)
-  const name = `aicust-${crypto.randomUUID()}.${extOfMime(mime)}`
-  const { bodyBase64, contentType } = buildMultipart({ type: 'input', overwrite: 'false' }, { name, mime, bytes }, 'image')
+  const hash = hashBytes(bytes)
+  const name = `aicust-${hash}.${extOfMime(mime)}`
+  // 同一服务器 + 同一内容 hash：本会话内直接复用，不再重复上传。
+  const cacheKey = `${trimSlash(opts.baseUrl)}|${name}`
+  const cached = comfyUploadCache.get(cacheKey)
+  if (cached && Date.now() - cached.ts <= COMFY_UPLOAD_TTL) {
+    opts.onProgress?.(`参考图已上传，复用缓存：${cached.name}`)
+    return cached.name
+  }
+  // subfolder 让文件落到 ComfyUI input/juliu-cache/，整目录删掉即可清理。
+  // overwrite=true：即使刷新后内存缓存失效，重传也是同名覆盖，不堆积垃圾。
+  const { bodyBase64, contentType } = buildMultipart(
+    { type: 'input', subfolder: COMFY_UPLOAD_SUBFOLDER, overwrite: 'true' },
+    { name, mime, bytes },
+    'image'
+  )
   opts.onProgress?.('上传参考图到 ComfyUI…')
   const base = trimSlash(opts.baseUrl).replace(/\/upload\/image$/i, '')
   const upload = (path: string) => providerHttp(joinUrl(base, path), {
@@ -757,7 +839,54 @@ async function uploadComfyMedia(opts: {
   const plain = text.trim()
   const filename = String(json.name || json.filename || (/^[^<>\r\n{}]+\.[a-z0-9]{2,8}$/i.test(plain) ? plain : '')).trim()
   if (!filename) throw new Error(`[comfyui] 上传成功但未返回文件名：${text.slice(0, 160)}`)
-  return [String(json.subfolder || '').trim(), filename].filter(Boolean).join('/')
+  const fullName = [String(json.subfolder || '').trim(), filename].filter(Boolean).join('/')
+  comfyUploadCache.set(cacheKey, { name: fullName, ts: Date.now() })
+  persistComfyUploadCache()
+  return fullName
+}
+
+/**
+ * ComfyUI 全局串行锁：所有 comfyPromptGenerate 调用排队，同一时刻只提交/轮询一个任务。
+ * ComfyUI 服务端本身是串行推理的，前端并发提交只会堆队列、抢显存、放大失败率。
+ */
+let comfyChain: Promise<void> = Promise.resolve()
+function runComfySerial<T>(fn: () => Promise<T>): Promise<T> {
+  const next = comfyChain.then(fn, fn)
+  comfyChain = next.then(() => undefined, () => undefined)
+  return next
+}
+
+/** 工作台比例标签 → ComfyUI ResolutionSelector 的 aspect_ratio 选项文案 */
+function toSelectorAspect(ratio: string): string {
+  const map: Record<string, string> = {
+    '1:1': '1:1 (Square)',
+    '2:3': '2:3 (Portrait Photo)',
+    '3:2': '3:2 (Photo)',
+    '3:4': '3:4 (Portrait Standard)',
+    '4:3': '4:3 (Standard)',
+    '9:16': '9:16 (Portrait Widescreen)',
+    '16:9': '16:9 (Widescreen)',
+    '21:9': '21:9 (Ultrawide)'
+  }
+  const key = (ratio || '').trim()
+  return map[key] || key
+}
+
+/** 没传比例标签时，从必传的宽高反推最接近的工作台比例标签 */
+function inferAspectLabel(width?: number, height?: number): string {
+  if (!width || !height) return ''
+  const r = width / height
+  const candidates: [string, number][] = [
+    ['1:1', 1], ['4:3', 4 / 3], ['3:2', 3 / 2], ['16:9', 16 / 9],
+    ['21:9', 21 / 9], ['3:4', 3 / 4], ['2:3', 2 / 3], ['9:16', 9 / 16]
+  ]
+  let best = candidates[0]
+  let min = Infinity
+  for (const c of candidates) {
+    const d = Math.abs(Math.log(r / c[1]))
+    if (d < min) { min = d; best = c }
+  }
+  return best[0]
 }
 
 /** 老模板仍支持 {{prompt}} / {{negative}} / {{image}} 占位；没有占位符时交给输入映射处理。 */
@@ -770,7 +899,7 @@ function fillWorkflowTemplate(template: string, vars: Record<string, string>): a
 }
 
 /** 原生 ComfyUI：POST /prompt，轮询 /history/{id}，取 /view */
-export async function comfyPromptGenerate(opts: {
+async function doComfyPromptGenerate(opts: {
   baseUrl: string
   apiKey?: string
   prompt: string
@@ -786,6 +915,8 @@ export async function comfyPromptGenerate(opts: {
   seed?: number
   width?: number
   height?: number
+  /** 画面比例标签（4:3 等），注入到 ResolutionSelector.aspect_ratio */
+  aspectRatio?: string
   /** 时长（秒）或帧数，由映射决定语义 */
   duration?: number
   fps?: number
@@ -882,7 +1013,7 @@ export async function comfyPromptGenerate(opts: {
   const imageSources = [opts.imageDataUrl, ...(opts.referenceImageDataUrls || [])].filter(Boolean) as string[]
   if (opts.kind === 'video') inputMap = fitComfyReferenceImages(payload, inputMap, imageSources.length)
   const imageBindings = inputMap.bindings.filter(b => b.role === 'image')
-  if (opts.kind === 'video' && imageSources.length > imageBindings.length) {
+  if (imageSources.length > imageBindings.length) {
     throw new Error(`[comfyui] 本次提供 ${imageSources.length} 张参考图，但工作流只有 ${imageBindings.length} 个可用参考图槽位，无法接收全部图片。请增加参考图映射或减少图片；不会静默丢弃素材。`)
   }
   // 槽位数是容量，不是必填数量。仅替换前 N 个，剩余默认黑图/固定素材保持原样。
@@ -928,7 +1059,10 @@ export async function comfyPromptGenerate(opts: {
     ...(opts.seed != null ? { seed: opts.seed } : {}),
     ...(opts.width ? { width: opts.width } : {}),
     ...(opts.height ? { height: opts.height } : {}),
-    ...(opts.width && opts.height ? { megapixels: opts.width * opts.height / 1_000_000 } : {}),
+    // megapixels 不注入：保留工作流里的默认值（0.3），只按工作台比例改 ResolutionSelector.aspect_ratio。
+    ...((opts.aspectRatio || (opts.width && opts.height))
+      ? { aspect_ratio: toSelectorAspect(opts.aspectRatio || inferAspectLabel(opts.width, opts.height)) }
+      : {}),
     ...(opts.duration ? { length: opts.duration } : {}),
     ...(fps ? { fps } : {}),
     uploaded,
@@ -952,15 +1086,29 @@ export async function comfyPromptGenerate(opts: {
   }
   opts.onProgress?.(`已注入：${writes.slice(0, 3).join('、')}`)
 
+  // 上传图片成功后等待 1 秒再提交任务，避免 ComfyUI 侧文件尚未落盘
+  if (suppliedImageBindings.length || hasPlaceholders) {
+    await new Promise((r) => setTimeout(r, 1000))
+  }
   opts.onProgress?.('提交 ComfyUI 队列…')
   const submitUrl = joinUrl(base, submitPath)
-  const submit = await providerHttp(submitUrl, {
+  const submitBody = JSON.stringify(payload)
+  const doSubmit = () => providerHttp(submitUrl, {
     method: 'POST',
     headers,
-    body: JSON.stringify(payload),
+    body: submitBody,
     signal: opts.signal,
     timeoutMs: opts.kind === 'video' ? 10 * 60_000 : 120_000
   })
+  let submit = await doSubmit()
+  // 上游 ComfyUI 队列繁忙时会返回瞬态 500，等 1 秒重试一次
+  if (submit.status === 500) {
+    opts.onProgress?.('上游返回 500，1 秒后重试提交…')
+    await new Promise((r) => setTimeout(r, 1000))
+    opts.onProgress?.('正在重试提交 ComfyUI 队列…')
+    submit = await doSubmit()
+    if (submit.ok) opts.onProgress?.('重试提交成功，等待 ComfyUI 生成…')
+  }
   if (!submit.ok) {
     throw new Error(
       `[comfyui] 提交失败 ${submit.status} ${await submit.text()}\n若是自建 ComfyUI，请在接入里填写 adapter.workflowTemplate（完整 /prompt JSON）。`
@@ -980,7 +1128,8 @@ export async function comfyPromptGenerate(opts: {
   const timeoutMs = opts.kind === 'video' ? 30 * 60_000 : 6 * 60_000
   while (Date.now() - started < timeoutMs) {
     if (opts.signal?.aborted) throw new Error('已取消')
-    await new Promise((r) => setTimeout(r, 1500))
+    // 生图/视频任务轮询间隔改为 5 秒，减少请求压力
+    await new Promise((r) => setTimeout(r, 5000))
     const pollUrl = joinUrl(base, pollPath.replace(/\{id\}/g, encodeURIComponent(promptId)))
     const poll = await providerHttp(pollUrl, {
       method: 'GET',
@@ -1023,6 +1172,10 @@ export async function comfyPromptGenerate(opts: {
     const direct =
       (adapter.resultJsonPath ? getByJsonPath(entry, adapter.resultJsonPath) : null) ||
       findFirstMediaUrl(entry)
+    if ((typeof direct === 'string' && /^https?:\/\//i.test(direct)) || fileMeta) {
+      // 发现任务完成后等待 1 秒再去拉取结果，避免 ComfyUI 刚生成的文件尚未落盘
+      await new Promise((r) => setTimeout(r, 1000))
+    }
     if (typeof direct === 'string' && /^https?:\/\//i.test(direct)) {
       const r = await providerHttp(direct, {
         method: 'GET',
@@ -1046,12 +1199,21 @@ export async function comfyPromptGenerate(opts: {
       })
       const viewUrl = `${base}/view?${q.toString()}`
       opts.onProgress?.('下载 ComfyUI 输出…')
-      const view = await providerHttp(viewUrl, {
+      const doView = () => providerHttp(viewUrl, {
         method: 'GET',
         headers: buildAuthHeader(opts.apiKey || '', adapter),
         signal: opts.signal,
         timeoutMs: 180_000
       })
+      let view = await doView()
+      // 上游偶发 500，等 1 秒重试一次，并更新提示
+      if (view.status === 500) {
+        opts.onProgress?.('下载返回 500，1 秒后重试…')
+        await new Promise((r) => setTimeout(r, 1000))
+        opts.onProgress?.('正在重试下载 ComfyUI 输出…')
+        view = await doView()
+        if (view.ok) opts.onProgress?.('重试下载成功…')
+      }
       if (!view.ok) {
         throw new Error(`[comfyui] /view 失败 ${view.status}`)
       }
@@ -1071,6 +1233,11 @@ export async function comfyPromptGenerate(opts: {
     opts.onProgress?.('ComfyUI 生成中…')
   }
   throw new Error(opts.kind === 'video' ? '[comfyui] 等待结果超时（30 分钟）' : '[comfyui] 等待结果超时')
+}
+
+/** 对外入口：串行执行，避免并发提交压垮 ComfyUI。 */
+export function comfyPromptGenerate(opts: Parameters<typeof doComfyPromptGenerate>[0]): Promise<{ blob: Blob; mimeType: string }> {
+  return runComfySerial(() => doComfyPromptGenerate(opts))
 }
 
 export interface ConnectionTestResult {

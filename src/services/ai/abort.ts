@@ -1,5 +1,5 @@
-/** 写完整剧本 / 提炼节点：长 JSON 很容易超过 2 分钟 */
-export const PLAY_LLM_TIMEOUT_MS = 480_000
+/** 写完整剧本 / 提炼节点：长 JSON + 慢模型可能要很久，统一放开到 1 小时 */
+export const PLAY_LLM_TIMEOUT_MS = 3_600_000
 
 export function throwIfAborted(signal?: AbortSignal) {
   if (signal?.aborted) throw new DOMException('任务已取消', 'AbortError')
@@ -29,7 +29,7 @@ export function isTimeoutAbort(e: unknown, signal?: AbortSignal): boolean {
   return /请求超过|模型超过 \d+ 秒/.test(errMessage(e))
 }
 
-export function llmAbortError(e: unknown, signal?: AbortSignal, timeoutMs = 120_000): Error {
+export function llmAbortError(e: unknown, signal?: AbortSignal, timeoutMs = 3_600_000): Error {
   if (isTimeoutAbort(e, signal)) {
     const sec = Math.max(1, Math.round(timeoutMs / 1000))
     return new Error(`模型超过 ${sec} 秒未完成请求，请重试。`)
@@ -49,7 +49,7 @@ export function shouldToastAiError(e: unknown): boolean {
   return !(isAbortError(e) && !isTimeoutAbort(e))
 }
 
-export function controlledSignal(parent?: AbortSignal, timeoutMs = 120_000) {
+export function controlledSignal(parent?: AbortSignal, timeoutMs = 3_600_000) {
   const controller = new AbortController()
   const abort = () => controller.abort(parent?.reason ?? new DOMException('任务已取消', 'AbortError'))
   parent?.addEventListener('abort', abort, { once: true })

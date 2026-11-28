@@ -155,6 +155,8 @@
   --nb-t2: #41506a;
   --nb-t3: #6a7a92;
   --nb-t4: #7d8a9e;
+  /* 输入框占位文字：浅色主题下用中性浅灰，读起来像 placeholder 而不是正文 */
+  --chat-ph: rgba(15, 26, 41, 0.35);
   --nb-success: #21b57e;
   --nb-warning: #e09328;
   --nb-danger: #e04a5a;

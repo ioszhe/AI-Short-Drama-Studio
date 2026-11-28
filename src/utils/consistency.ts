@@ -74,13 +74,14 @@ export function boundSubjectIds(shot: Shot, subjects: Subject[]): ID[] {
 function castRefEntries(
   shot: Shot,
   project: Project,
-  opts?: { includeProps?: boolean }
+  opts?: { includeProps?: boolean; max?: number }
 ): { id: ID; label: string }[] {
   const subjects = project.subjects ?? []
   const bound = boundSubjectIds(shot, subjects)
   const speakerLabel = (shot.voiceover || '').match(/^([^：:\n]{1,12})[：:]/)?.[1]?.trim()
   const speaker = speakerLabel ? matchSubject(speakerLabel, subjects) : undefined
-  const wanted = uniqueIds([...(speaker ? [speaker.id] : []), ...bound]).slice(0, 4)
+  const limit = opts?.max ?? 4
+  const wanted = uniqueIds([...(speaker ? [speaker.id] : []), ...bound]).slice(0, limit)
   const out: { id: ID; label: string }[] = []
   for (const sid of wanted) {
     const sub = subjects.find((s) => s.id === sid)
@@ -91,7 +92,7 @@ function castRefEntries(
         label: `four-view turnaround of "${sub.name}" (${sub.kind}); lock face, hair, body and outfit`
       })
     }
-    if (out.filter((x) => x.label.includes('four-view')).length >= 2) break
+    if (out.filter((x) => x.label.includes('four-view')).length >= limit) break
   }
   return out
 }
@@ -112,7 +113,11 @@ export interface VideoRefEntry {
   name?: string
 }
 
-/** identity 不要求生成关键帧，但已存在的关键帧可作为多模态参考。 */
+/**
+ * identity 不要求生成关键帧，但已存在的关键帧可作为多模态参考。
+ * omittedRefAssetIds 只作用于「补充参考」(extra)：人设/场景板/道具/看板/关键帧是
+ * 项目结构锁定的必需参考图，不能被本镜的排除列表删掉，否则出片缺锚点又被误报「没图」。
+ */
 export function collectShotVideoEntries(shot: Shot, project: Project): VideoRefEntry[] {
   const omitted = new Set(shot.omittedRefAssetIds ?? [])
   const stillMode = stillModeForShot(shot, project)
@@ -124,7 +129,7 @@ export function collectShotVideoEntries(shot: Shot, project: Project): VideoRefE
   const out: VideoRefEntry[] = []
   for (const sid of wanted) {
     const sub = subjects.find((item) => item.id === sid)
-    if (!sub?.designSheetAssetId || omitted.has(sub.designSheetAssetId)) continue
+    if (!sub?.designSheetAssetId) continue
     out.push({
       id: sub.designSheetAssetId,
       kind: 'character',
@@ -133,7 +138,7 @@ export function collectShotVideoEntries(shot: Shot, project: Project): VideoRefE
     })
   }
   for (const prop of propsForShot(shot, project)) {
-    if (!prop.designSheetAssetId || omitted.has(prop.designSheetAssetId)) continue
+    if (!prop.designSheetAssetId) continue
     out.push({
       id: prop.designSheetAssetId,
       kind: 'prop',
@@ -142,7 +147,7 @@ export function collectShotVideoEntries(shot: Shot, project: Project): VideoRefE
     })
   }
   const scene = sceneAssetForShot(shot, project)
-  if (scene?.plateAssetId && !omitted.has(scene.plateAssetId)) {
+  if (scene?.plateAssetId) {
     out.push({
       id: scene.plateAssetId,
       kind: 'scene',
@@ -150,7 +155,7 @@ export function collectShotVideoEntries(shot: Shot, project: Project): VideoRefE
       label: `SCENE PLATE of ${scene.name}; lock only space, materials and light; do not generate a four-panel grid`
     })
   }
-  if (stillMode === 'storyboard' && shot.boardAssetId && !omitted.has(shot.boardAssetId)) {
+  if (stillMode === 'storyboard' && shot.boardAssetId) {
     out.push({
       id: shot.boardAssetId,
       kind: 'board',
@@ -159,7 +164,7 @@ export function collectShotVideoEntries(shot: Shot, project: Project): VideoRefE
     })
   }
   if ((stillMode === 'keyframe' || (stillMode === 'identity' && !shotUsesFrames(shot, project))) &&
-    shot.imageAssetId && !omitted.has(shot.imageAssetId)) {
+    shot.imageAssetId) {
     out.unshift({
       id: shot.imageAssetId,
       kind: 'keyframe',
@@ -233,6 +238,20 @@ export function collectShotKeyframeRefIds(shot: Shot, project: Project): ShotRef
   return packShotRefs(shot, project, { includeBoard: false, includeProps: true, max: 8 })
 }
 
+/**
+ * 结构锚点图（人设四视图/道具/场景锚点/关键道具/看板/关键帧）不响应本镜的排除列表：
+ * 历史上 UI 曾允许删除锁定图并把 id 写进 omittedRefAssetIds，这些图对出图是必需的。
+ * omitted 只过滤用户自己加的补充参考。
+ */
+export function isStructuralRefAsset(id: ID, shot: Shot, project: Project): boolean {
+  if (id === shot.imageAssetId || id === shot.boardAssetId) return true
+  if ((project.scenes ?? []).some(s => s.plateAssetId === id || s.propSheetAssetId === id)) return true
+  if ((project.subjects ?? []).some(s =>
+    s.designSheetAssetId === id || s.propSheetAssetId === id || (s.referenceAssetIds ?? []).includes(id))) return true
+  if ((project.props ?? []).some(p => p.designSheetAssetId === id)) return true
+  return false
+}
+
 function packShotRefs(
   shot: Shot,
   project: Project,
@@ -240,8 +259,8 @@ function packShotRefs(
 ): ShotRefBundle {
   const omitted = new Set(shot.omittedRefAssetIds ?? [])
   const keep = (list: { id: ID; label: string }[]) =>
-    omitted.size ? list.filter((item) => !omitted.has(item.id)) : list
-  const chars = castRefEntries(shot, project, { includeProps: opts.includeProps })
+    omitted.size ? list.filter((item) => isStructuralRefAsset(item.id, shot, project) || !omitted.has(item.id)) : list
+  const chars = castRefEntries(shot, project, { includeProps: opts.includeProps, max: opts.max })
   const scene = sceneAssetForShot(shot, project)
   const sceneEntry = scene?.plateAssetId
     ? {
@@ -310,22 +329,23 @@ function packShotRefs(
   if (chars.length > 0 || storyPropEntries.length > 0 || sceneEntry || boardEntry) {
     const ordered = [
       ...(boardEntry ? [boardEntry] : []),
-      ...fourViews.slice(0, 2),
+      ...fourViews.slice(0, opts.max),
       ...storyPropEntries,
-      ...props.slice(0, 2),
+      ...props.slice(0, opts.max),
       ...(scenePropEntry ? [scenePropEntry] : []),
       ...(sceneEntry ? [sceneEntry] : [])
     ]
-    for (const id of uniqueIds(shot.referenceAssetIds ?? [])) {
+    // 镜头级 + 项目级手动参考图都补进来（项目级之前只在 fallback 分支读，ordered 分支漏了）
+    for (const id of uniqueIds([...(shot.referenceAssetIds ?? []), ...(project.script?.referenceAssetIds ?? [])])) {
       if (ordered.length >= opts.max) break
       if (ordered.some((o) => o.id === id)) continue
       ordered.push({ id, label: 'user extra reference' })
     }
-    const kept = keep(ordered)
+    const kept = keep(ordered).slice(0, opts.max)
     return {
       ids: kept.map((o) => o.id),
       labels: kept.map((o) => o.label),
-      characterCount: Math.min(fourViews.length, 2),
+      characterCount: Math.min(fourViews.length, opts.max),
       hasScene: Boolean(sceneEntry)
     }
   }
@@ -335,8 +355,8 @@ function packShotRefs(
     ...(project.script?.referenceAssetIds ?? [])
   ]).filter((id) => !omitted.has(id))
   return {
-    ids: fallback.slice(0, 3),
-    labels: fallback.slice(0, 3).map((_, i) => `style/product reference ${i + 1}`),
+    ids: fallback.slice(0, opts.max),
+    labels: fallback.slice(0, opts.max).map((_, i) => `style/product reference ${i + 1}`),
     characterCount: 0,
     hasScene: false
   }
@@ -406,7 +426,9 @@ export function imageRefSlots(shot: Shot, project: Project): ShotRefSlot[] {
   const omitted = new Set(shot.omittedRefAssetIds ?? [])
   const slots: ShotRefSlot[] = []
   const push = (id: ID | undefined, label: string, locked: boolean) => {
-    if (!id || seen.has(id) || omitted.has(id)) return
+    // 锁定图是结构锚点：即使历史数据曾误把它们写进 omitted，也照常显示；
+    // omitted 只过滤用户自己加的补充参考。
+    if (!id || seen.has(id) || (!locked && omitted.has(id))) return
     seen.add(id)
     slots.push({ id, label, locked })
   }
@@ -446,8 +468,11 @@ export function videoRefSlots(shot: Shot, project: Project): ShotRefSlot[] {
             ? `图${index + 1}：补充参考`
             : entry.kind === 'keyframe'
               ? `图${index + 1}：四宫格关键帧`
-              : `图${index + 1}：本镜故事看板`,
-    locked: false
+              : entry.kind === 'prop'
+                ? `图${index + 1}：道具·${entry.name}`
+                : `图${index + 1}：本镜故事看板`,
+    // 结构锚点图是出片必需参考，不允许用户在这条参考条里删掉；只有补充参考可删。
+    locked: entry.kind !== 'extra'
   }))
 }
 

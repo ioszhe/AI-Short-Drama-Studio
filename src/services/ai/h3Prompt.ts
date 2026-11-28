@@ -1731,8 +1731,8 @@ ${source || '(perform the beat in this location)'}`
       ],
       jsonMode: true,
       temperature: 0.62,
-      maxTokens: 4800,
-      timeoutMs: 240_000,
+      maxTokens: 8192,
+      timeoutMs: 3_600_000,
       signal: resolved.signal
     })
     const firstResult = parseH3PromptJson(resp.content)
@@ -1791,8 +1791,8 @@ ${desc || '(empty)'}`
         ],
         jsonMode: true,
         temperature: 0.72,
-        maxTokens: 4800,
-        timeoutMs: 240_000,
+        maxTokens: 8192,
+        timeoutMs: 3_600_000,
         signal: resolved.signal
       })
       const repairResult = parseH3PromptJson(repair.content)

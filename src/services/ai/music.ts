@@ -77,7 +77,7 @@ export async function refineMusicPrompt(project: Project): Promise<string> {
         { role: 'user', content: fallback }
       ],
       temperature: 0.7,
-      maxTokens: 400
+      maxTokens: 8192
     })
     const text = (resp.content || '').replace(/```[\s\S]*?```/g, '').trim()
     if (text.length >= 20 && text.length <= 2000) return text

@@ -1173,7 +1173,7 @@ function navReady(id: SettingsSection) {
 .settings :deep(textarea) {
   border-color: transparent;
   border-radius: 4px;
-  color: #c8c8ce;
+  color: var(--color-text-1);
   outline: 1px solid transparent;
   outline-offset: -1px;
   transition: outline-color 0.2s ease, background-color 0.2s ease;
@@ -1193,4 +1193,40 @@ function navReady(id: SettingsSection) {
 .settings :deep(article) {
   border-color: transparent;
 }
+
+/* LUMEN: 浅色模式下把硬编码的深色块改为浅色，避免深字压深底看不清 */
+:root[data-theme='light'] .back:hover { background: var(--nb-fill-2); color: var(--nb-t1); }
+:root[data-theme='light'] .side a:hover { background: var(--nb-fill-2); color: var(--nb-t1); }
+:root[data-theme='light'] .side a.on { background: var(--nb-fill-3); color: var(--nb-t1); }
+:root[data-theme='light'] .state { background: var(--nb-fill-2); color: var(--nb-t2); }
+:root[data-theme='light'] .state.ok { background: var(--nb-success-soft); color: var(--nb-success); }
+:root[data-theme='light'] .onboarding { background: var(--nb-bg-1); }
+:root[data-theme='light'] .onboarding-head { background: var(--nb-bg-2); color: var(--nb-t2); }
+:root[data-theme='light'] .onboarding-step { background: var(--nb-fill-2); color: var(--nb-t2); }
+:root[data-theme='light'] .onboarding-step:hover:not(:disabled) { background: var(--nb-fill-3); color: var(--nb-t1); }
+:root[data-theme='light'] .onboarding-step.active { background: var(--nb-fill-2); }
+:root[data-theme='light'] .onboarding-step.done i { background: var(--nb-success-soft); color: var(--nb-success); }
+:root[data-theme='light'] .onboarding-step i { background: var(--nb-fill-3); color: var(--nb-t1); }
+:root[data-theme='light'] .save-bar { background: var(--nb-bg-1); }
+:root[data-theme='light'] .engine-name { background: var(--nb-bg-2); }
+:root[data-theme='light'] .mini { background: var(--nb-fill-3); color: var(--nb-t1); }
+:root[data-theme='light'] .danger:hover { background: var(--nb-danger-soft); }
+:root[data-theme='light'] .diag { background: var(--nb-bg-2); }
+:root[data-theme='light'] .ss { background: var(--nb-bg-2); }
+:root[data-theme='light'] .card { background: var(--nb-bg-2); }
+:root[data-theme='light'] .path { background: var(--nb-bg-2); color: var(--nb-t2); }
+:root[data-theme='light'] .engine-row { background: var(--nb-fill-2); color: var(--nb-t2); }
+:root[data-theme='light'] .ss div { background: var(--nb-fill-2); color: var(--nb-t2); }
+:root[data-theme='light'] .ss b { color: var(--nb-t1); }
+:root[data-theme='light'] .mini:hover:not(:disabled) { background: var(--nb-fill-2); }
+:root[data-theme='light'] .about-row.qq-group { background: var(--nb-fill-2); }
+:root[data-theme='light'] .qq-group span { background: transparent; color: var(--nb-t2); }
+:root[data-theme='light'] .qq-group span i { background: var(--nb-fill-3); color: var(--nb-t1); }
+:root[data-theme='light'] .about-row.qq-group b { color: var(--nb-t1); text-shadow: none; }
+:root[data-theme='light'] .settings :deep(input),
+:root[data-theme='light'] .settings :deep(select),
+:root[data-theme='light'] .settings :deep(textarea) { color: var(--nb-t1); }
+:root[data-theme='light'] .settings :deep(input:focus),
+:root[data-theme='light'] .settings :deep(select:focus),
+:root[data-theme='light'] .settings :deep(textarea:focus) { outline-color: rgba(15, 26, 41, 0.14); }
 </style>

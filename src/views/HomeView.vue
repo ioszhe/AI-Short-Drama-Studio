@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useProjectStore, useToastStore, useLibraryStore, LIBRARY_PUBLIC_ID } from '@/stores'
 import GlassCard from '@/components/common/GlassCard.vue'
 import GalleryTemplates from '@/components/common/GalleryTemplates.vue'
@@ -8,12 +8,14 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import Tag from '@/components/common/Tag.vue'
 import HomeIcon from '@/components/common/HomeIcon.vue'
 import ThemeToggle from '@/components/common/ThemeToggle.vue'
+import ScriptsView from './ScriptsView.vue'
 import { isDesktop, desktop } from '@/services/desktop'
 import { pickCoverAssetId, projectCoverUrl } from '@/services/storage'
 import { pickLocalFiles } from '@/utils/pickLocalFiles'
 import { openLightbox } from '@/composables/useLightbox'
 
 const router = useRouter()
+const route = useRoute()
 const showWindowChrome = /electron/i.test(navigator.userAgent) || isDesktop()
 const project = useProjectStore()
 const toast = useToastStore()
@@ -21,9 +23,17 @@ const toast = useToastStore()
 const search = ref('')
 const searchEl = ref<HTMLInputElement | null>(null)
 const creating = ref(false)
-type HomeNav = 'home' | 'projects' | 'library' | 'tools' | 'templates'
+type HomeNav = 'home' | 'projects' | 'library' | 'tools' | 'templates' | 'scripts'
 type ProjectFilter = 'all' | 'active' | 'done'
-const nav = ref<HomeNav>('home')
+const nav = ref<HomeNav>(route.name === 'scripts' ? 'scripts' : 'home')
+
+watch(
+  () => route.name,
+  (name) => {
+    if (name === 'scripts') nav.value = 'scripts'
+    else if (nav.value === 'scripts') nav.value = 'home'
+  }
+)
 const projectFilter = ref<ProjectFilter>('all')
 const viewMode = ref<'grid' | 'list'>('grid')
 
@@ -429,13 +439,16 @@ async function moveSelectedLibrary() {
         <span class="nav-label">剧流 Studio</span>
       </button>
       <nav class="side-links" aria-label="首页导航">
+        <button type="button" @click="router.push('/studio')">
+          <HomeIcon name="canvas" :size="18" /><span class="nav-label">返回画布</span>
+        </button>
         <button type="button" :class="{ on: nav === 'home' }" @click="nav = 'home'">
           <HomeIcon name="home" :size="18" /><span class="nav-label">首页</span>
         </button>
         <button type="button" :class="{ on: nav === 'projects' }" @click="nav = 'projects'">
           <HomeIcon name="folder" :size="18" /><span class="nav-label">我的项目</span>
         </button>
-        <button type="button" @click="router.push('/scripts')">
+        <button type="button" :class="{ on: nav === 'scripts' }" @click="nav = 'scripts'">
           <HomeIcon name="script" :size="18" /><span class="nav-label">剧本管理</span>
         </button>
         <button type="button" :class="{ on: nav === 'library' }" @click="nav = 'library'">
@@ -680,6 +693,9 @@ async function moveSelectedLibrary() {
       </section>
 
       <GalleryTemplates v-if="nav === 'templates'" />
+      <div v-if="nav === 'scripts'" class="scripts-page">
+        <ScriptsView />
+      </div>
       <div v-if="nav === 'library'" class="lib-page">
         <header class="lib-top">
           <div>
@@ -906,6 +922,10 @@ async function moveSelectedLibrary() {
     var(--nb-bg-0);
   background-size: auto, auto, 32px 32px, 32px 32px, auto;
   background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat;
+}
+.scripts-page {
+  margin: -28px -36px -48px;
+  height: calc(100% + 76px);
 }
 .stage-bar {
   position: relative;
@@ -1726,7 +1746,7 @@ async function moveSelectedLibrary() {
   max-width: 620px;
   max-height: 88vh;
   overflow-y: auto;
-  background: #14161c !important;
+  background: var(--nb-bg-1) !important;
 }
 .modal.remake {
   max-width: 620px;

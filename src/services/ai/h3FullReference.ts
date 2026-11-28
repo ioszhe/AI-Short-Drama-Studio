@@ -20,7 +20,7 @@ export async function optimizeH3FullReference(input: {
       if (!blob) throw new Error(`图${index + 1}缺少图片文件，请重新添加参考图`)
       parts.push({ type: 'text', text: `图${index + 1}：${reference.name}（${reference.kind}）` }, { type: 'image_url', image_url: { url: await blobToChatImageUrl(blob) } })
     }
-    const vision = await callLLM({ provider: 'vision', messages: [{ role: 'user', content: parts }], useProviderOutputLimit: true, timeoutMs: 300_000, signal: input.signal })
+    const vision = await callLLM({ provider: 'vision', messages: [{ role: 'user', content: parts }], useProviderOutputLimit: true, timeoutMs: 3_600_000, signal: input.signal })
     observations = vision.content.trim()
     if (!observations || vision.finishReason === 'length') throw new Error('参考图视觉分析未完整返回，请检查视觉模型后重试')
   }
@@ -30,7 +30,7 @@ export async function optimizeH3FullReference(input: {
   const context = `当前视频提示词：\n${input.source}\n目标时长：${input.duration}秒\n画风：${input.aesthetic || '遵循参考图'}\n参考图编号（身份来源，不是说话顺序）：\n${input.references.map((item, i) => `图${i + 1}=${item.name}（${item.kind}）`).join('\n')}\n视觉观察：\n${visualContext}\n原始对白（保留原词、说话人和先后顺序）：\n${input.dialogue ?? '从当前提示词识别，不新增台词'}`
   let defect = ''
   for (let attempt = 0; attempt < 2; attempt++) {
-    const response = await callLLM({ messages: [{ role: 'system', content: skill.replace(/^---[\s\S]*?---\s*/, '') }, { role: 'user', content: context + (defect ? `\n上次未通过验收，请重新输出完整对象：${defect}` : '') }], jsonMode: true, useProviderOutputLimit: true, timeoutMs: 300_000, signal: input.signal })
+    const response = await callLLM({ messages: [{ role: 'system', content: skill.replace(/^---[\s\S]*?---\s*/, '') }, { role: 'user', content: context + (defect ? `\n上次未通过验收，请重新输出完整对象：${defect}` : '') }], jsonMode: true, useProviderOutputLimit: true, timeoutMs: 3_600_000, signal: input.signal })
     try {
       if (response.finishReason === 'length') throw new Error('输出被截断')
       const parsed = parseJsonRobust(response.content)

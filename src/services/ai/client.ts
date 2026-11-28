@@ -11,6 +11,9 @@ import { finalAnswerText } from './finalAnswer'
 import { mockLLM } from './mock'
 import { getAIMode, getLlmConfig, getVisionConfig } from './runtime'
 
+/** 统一输出上限：所有 LLM 请求固定发 32768，不再按调用场景压小。 */
+const MAX_OUTPUT_TOKENS = 32_768
+
 export type LLMContentPart =
   | { type: 'text'; text: string }
   | { type: 'image_url'; image_url: { url: string } }
@@ -27,7 +30,7 @@ export interface LLMRequest {
   model?: string
   temperature?: number
   maxTokens?: number
-  /** 不发送 max_tokens，由服务商和模型决定输出上限。 */
+  /** 长文调用仍显式发送宽松输出上限：部分中继网关（如 Chat001）在请求未带 max_tokens 时默认只给 2000，推理模型会把预算全部花在思考上，返回空回复。 */
   useProviderOutputLimit?: boolean
   jsonMode?: boolean
   /** 豆包会先思考再回答。只要正文时关掉，直接返回文本。 */
@@ -145,15 +148,28 @@ export async function blobToChatImageUrl(
   return canvas.toDataURL('image/jpeg', quality)
 }
 
-/** LLM 通用调用（OpenAI 兼容 /chat/completions） */
-export async function callLLM(req: LLMRequest): Promise<LLMResponse> {
+const llmSerialQueues = new Map<string, Promise<unknown>>()
+
+/** chat/xx（Chat001 中继）与远端 vLLM 单模型（huihui-27b/heretic-9b）不支持并发：同模型请求串行排队执行，其他模型不受影响。 */
+const SERIAL_MODEL_RE = /^chat\/|^(huihui-27b|heretic-9b)$/
+
+export function callLLM(req: LLMRequest): Promise<LLMResponse> {
+  const model = req.model?.trim() || (req.provider === 'vision' ? getVisionConfig() : getLlmConfig()).model
+  if (!SERIAL_MODEL_RE.test(model)) return callLLMOnce(req)
+  const prev = llmSerialQueues.get(model) ?? Promise.resolve()
+  const next = prev.then(() => callLLMOnce(req), () => callLLMOnce(req))
+  llmSerialQueues.set(model, next.then(() => undefined, () => undefined))
+  return next
+}
+
+async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
   if (getAIMode() === 'mock') {
     return mockLLM(req)
   }
 
   const { abortableDelay, controlledSignal, isAbortError, llmAbortError, throwIfAborted } =
     await import('./abort')
-  const timeoutMs = req.timeoutMs ?? 120_000
+  const timeoutMs = req.timeoutMs ?? 3_600_000
   const control = controlledSignal(req.signal, timeoutMs)
   const { baseUrl, apiKey, model: cfgModel } =
     req.provider === 'vision' ? getVisionConfig() : getLlmConfig()
@@ -170,7 +186,8 @@ export async function callLLM(req: LLMRequest): Promise<LLMResponse> {
     messages: req.messages,
     temperature: req.temperature ?? 0.7
   }
-  if (!req.useProviderOutputLimit) body.max_tokens = req.maxTokens ?? (withImages ? 8192 : 4000)
+  /** 输出上限统一放开为 32768：不再按调用场景压小，防止推理模型把预算花在思考上或长文被截断。网关拒绝过大值时自动减半重试。 */
+  body.max_tokens = MAX_OUTPUT_TOKENS
   if (req.jsonMode) {
     body.response_format = { type: 'json_object' }
   }
@@ -238,6 +255,11 @@ export async function callLLM(req: LLMRequest): Promise<LLMResponse> {
 
   try {
     let { ok, status, errText, json } = await post(body)
+    // 网关拒绝过大的 max_tokens 时自动减半重试（32768 → 16384 → 8192）。
+    while (!ok && Number(body.max_tokens) > 8192 && /max.?tokens|context.?length|too.?large|exceed/i.test(errText)) {
+      body.max_tokens = Math.floor(Number(body.max_tokens) / 2)
+      ;({ ok, status, errText, json } = await post(body))
+    }
     if (
       !ok &&
       body.response_format &&
@@ -277,10 +299,6 @@ export async function callLLM(req: LLMRequest): Promise<LLMResponse> {
         const follow = {
           ...body,
           temperature: 0,
-          ...(!req.useProviderOutputLimit ? { max_tokens: Math.min(
-            12_000,
-            Math.max(Math.ceil((Number(body.max_tokens) || 4000) * 1.5), 6000)
-          ) } : {}),
           messages: [
             ...req.messages,
             ...(content.trim() ? ([{ role: 'assistant', content }] as LLMMessage[]) : []),

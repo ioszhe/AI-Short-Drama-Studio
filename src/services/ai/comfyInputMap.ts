@@ -22,6 +22,7 @@ export type ComfyInputRole =
   | 'height'
   | 'length'
   | 'megapixels'
+  | 'aspect_ratio'
   | 'fps'
   | 'steps'
   | 'cfg'
@@ -73,6 +74,7 @@ export const COMFY_ROLE_LABEL: Record<ComfyInputRole, string> = {
   height: '高',
   length: '时长 / 帧数',
   megapixels: '分辨率（百万像素）',
+  aspect_ratio: '画面比例',
   fps: '帧率',
   steps: '采样步数',
   cfg: 'CFG',
@@ -274,7 +276,10 @@ export function guessInputMap(payload: any): ComfyInputMap {
   }
   for (const [id, node] of Object.entries(nodesMap || {})) {
     if (/^CR Prompt Text$/i.test(node?.class_type || '') && typeof node.inputs?.prompt === 'string') mark('prompt', id, 'prompt')
-    if (/^ResolutionSelector$/i.test(node?.class_type || '') && typeof node.inputs?.megapixels === 'number') mark('megapixels', id, 'megapixels')
+    if (/^ResolutionSelector$/i.test(node?.class_type || '')) {
+      if (typeof node.inputs?.megapixels === 'number') mark('megapixels', id, 'megapixels')
+      if (typeof node.inputs?.aspect_ratio === 'string') mark('aspect_ratio', id, 'aspect_ratio')
+    }
   }
   return {
     version: 1,
@@ -306,9 +311,9 @@ export async function analyzeWorkflowWithLlm(
       ],
       temperature: 0,
       jsonMode: true,
-      maxTokens: 900,
+      maxTokens: 8192,
       signal: opts.signal,
-      timeoutMs: opts.timeoutMs ?? 60_000
+      timeoutMs: opts.timeoutMs ?? 3_600_000
     })
     const map = parseMapJson(resp.content || '')
     if (map && map.bindings.length) {
@@ -406,6 +411,7 @@ export interface ComfyInjectValues {
   width?: number
   height?: number
   megapixels?: number
+  aspect_ratio?: string
   length?: number
   fps?: number
   steps?: number

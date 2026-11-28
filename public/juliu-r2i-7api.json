@@ -1,0 +1,436 @@
+[
+  {
+    "id": "svc_h3_r2i_1img",
+    "name": "H3图生图·1张参考",
+    "baseUrl": "__AIGC_BASE__",
+    "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\": {\"9\": {\"inputs\": {\"filename_prefix\": \"juliu-output/1_r2i\", \"images\": [\"42\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image · Character swap\"}}, \"29\": {\"inputs\": {\"unet_name\": \"minimax_h3_image_pruned_int8_convrot.safetensors\", \"weight_dtype\": \"default\"}, \"class_type\": \"UNETLoader\", \"_meta\": {\"title\": \"Load Diffusion Model · H3 Image INT8\"}}, \"30\": {\"inputs\": {\"clip_name\": \"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\", \"type\": \"minimax\", \"device\": \"default\"}, \"class_type\": \"CLIPLoader\", \"_meta\": {\"title\": \"Load CLIP · MiniMax NVFP4\"}}, \"31\": {\"inputs\": {\"vae_name\": \"minimax_h3_image_vae_fp16.safetensors\"}, \"class_type\": \"VAELoader\", \"_meta\": {\"title\": \"Load VAE · H3 Image FP16\"}}, \"32\": {\"inputs\": {\"prompt\": [\"43\", 0], \"width\": 480, \"height\": 736, \"clip\": [\"30\", 0], \"vae\": [\"31\", 0], \"images.image_0\": [\"45\", 0]}, \"class_type\": \"MiniMaxH3ImageConditioning\", \"_meta\": {\"title\": \"MiniMax H3 图像条件化\"}}, \"33\": {\"inputs\": {\"conditioning\": [\"32\", 0]}, \"class_type\": \"ConditioningZeroOut\", \"_meta\": {\"title\": \"ConditioningZeroOut\"}}, \"38\": {\"inputs\": {\"seed\": 904234, \"steps\": 6, \"cfg\": 1, \"sampler_name\": \"euler\", \"scheduler\": \"simple\", \"denoise\": 1, \"model\": [\"78\", 0], \"positive\": [\"32\", 0], \"negative\": [\"33\", 0], \"latent_image\": [\"32\", 1]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler · Fixed Rain Rosette seed\"}}, \"42\": {\"inputs\": {\"samples\": [\"38\", 0], \"vae\": [\"31\", 0]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE解码\"}}, \"43\": {\"inputs\": {\"value\": \"\"}, \"class_type\": \"PrimitiveStringMultiline\", \"_meta\": {\"title\": \"提示词\"}}, \"45\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考1\"}}, \"63\": {\"inputs\": {\"lora_name\": \"h3_image_character_swap_v1.safetensors\", \"strength_model\": 1, \"model\": [\"29\", 0]}, \"class_type\": \"LoraLoaderModelOnly\", \"_meta\": {\"title\": \"Load LoRA (Model Only) · Character Swap V1\"}}, \"78\": {\"inputs\": {\"attention\": \"pytorch attention\", \"model\": [\"63\", 0]}, \"class_type\": \"ModelAttentionBackend\", \"_meta\": {\"title\": \"模型注意力后端\"}}}, \"client_id\": \"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "H3 r2i · 1张参考图",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  },
+  {
+    "id": "svc_h3_r2i_2img",
+    "name": "H3图生图·2张参考",
+    "baseUrl": "__AIGC_BASE__",
+    "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\": {\"9\": {\"inputs\": {\"filename_prefix\": \"juliu-output/2_r2i\", \"images\": [\"42\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image · Character swap\"}}, \"29\": {\"inputs\": {\"unet_name\": \"minimax_h3_image_pruned_int8_convrot.safetensors\", \"weight_dtype\": \"default\"}, \"class_type\": \"UNETLoader\", \"_meta\": {\"title\": \"Load Diffusion Model · H3 Image INT8\"}}, \"30\": {\"inputs\": {\"clip_name\": \"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\", \"type\": \"minimax\", \"device\": \"default\"}, \"class_type\": \"CLIPLoader\", \"_meta\": {\"title\": \"Load CLIP · MiniMax NVFP4\"}}, \"31\": {\"inputs\": {\"vae_name\": \"minimax_h3_image_vae_fp16.safetensors\"}, \"class_type\": \"VAELoader\", \"_meta\": {\"title\": \"Load VAE · H3 Image FP16\"}}, \"32\": {\"inputs\": {\"prompt\": [\"43\", 0], \"width\": 480, \"height\": 736, \"clip\": [\"30\", 0], \"vae\": [\"31\", 0], \"images.image_0\": [\"45\", 0], \"images.image_1\": [\"64\", 0]}, \"class_type\": \"MiniMaxH3ImageConditioning\", \"_meta\": {\"title\": \"MiniMax H3 图像条件化\"}}, \"33\": {\"inputs\": {\"conditioning\": [\"32\", 0]}, \"class_type\": \"ConditioningZeroOut\", \"_meta\": {\"title\": \"ConditioningZeroOut\"}}, \"38\": {\"inputs\": {\"seed\": 904234, \"steps\": 6, \"cfg\": 1, \"sampler_name\": \"euler\", \"scheduler\": \"simple\", \"denoise\": 1, \"model\": [\"78\", 0], \"positive\": [\"32\", 0], \"negative\": [\"33\", 0], \"latent_image\": [\"32\", 1]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler · Fixed Rain Rosette seed\"}}, \"42\": {\"inputs\": {\"samples\": [\"38\", 0], \"vae\": [\"31\", 0]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE解码\"}}, \"43\": {\"inputs\": {\"value\": \"\"}, \"class_type\": \"PrimitiveStringMultiline\", \"_meta\": {\"title\": \"提示词\"}}, \"45\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考1\"}}, \"63\": {\"inputs\": {\"lora_name\": \"h3_image_character_swap_v1.safetensors\", \"strength_model\": 1, \"model\": [\"29\", 0]}, \"class_type\": \"LoraLoaderModelOnly\", \"_meta\": {\"title\": \"Load LoRA (Model Only) · Character Swap V1\"}}, \"64\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考2\"}}, \"78\": {\"inputs\": {\"attention\": \"pytorch attention\", \"model\": [\"63\", 0]}, \"class_type\": \"ModelAttentionBackend\", \"_meta\": {\"title\": \"模型注意力后端\"}}}, \"client_id\": \"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "H3 r2i · 2张参考图",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "64",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  },
+  {
+    "id": "svc_h3_r2i_3img",
+    "name": "H3图生图·3张参考",
+    "baseUrl": "__AIGC_BASE__",
+    "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\": {\"9\": {\"inputs\": {\"filename_prefix\": \"juliu-output/3_r2i\", \"images\": [\"42\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image · Character swap\"}}, \"29\": {\"inputs\": {\"unet_name\": \"minimax_h3_image_pruned_int8_convrot.safetensors\", \"weight_dtype\": \"default\"}, \"class_type\": \"UNETLoader\", \"_meta\": {\"title\": \"Load Diffusion Model · H3 Image INT8\"}}, \"30\": {\"inputs\": {\"clip_name\": \"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\", \"type\": \"minimax\", \"device\": \"default\"}, \"class_type\": \"CLIPLoader\", \"_meta\": {\"title\": \"Load CLIP · MiniMax NVFP4\"}}, \"31\": {\"inputs\": {\"vae_name\": \"minimax_h3_image_vae_fp16.safetensors\"}, \"class_type\": \"VAELoader\", \"_meta\": {\"title\": \"Load VAE · H3 Image FP16\"}}, \"32\": {\"inputs\": {\"prompt\": [\"43\", 0], \"width\": 480, \"height\": 736, \"clip\": [\"30\", 0], \"vae\": [\"31\", 0], \"images.image_0\": [\"45\", 0], \"images.image_1\": [\"64\", 0], \"images.image_2\": [\"69\", 0]}, \"class_type\": \"MiniMaxH3ImageConditioning\", \"_meta\": {\"title\": \"MiniMax H3 图像条件化\"}}, \"33\": {\"inputs\": {\"conditioning\": [\"32\", 0]}, \"class_type\": \"ConditioningZeroOut\", \"_meta\": {\"title\": \"ConditioningZeroOut\"}}, \"38\": {\"inputs\": {\"seed\": 904234, \"steps\": 6, \"cfg\": 1, \"sampler_name\": \"euler\", \"scheduler\": \"simple\", \"denoise\": 1, \"model\": [\"78\", 0], \"positive\": [\"32\", 0], \"negative\": [\"33\", 0], \"latent_image\": [\"32\", 1]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler · Fixed Rain Rosette seed\"}}, \"42\": {\"inputs\": {\"samples\": [\"38\", 0], \"vae\": [\"31\", 0]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE解码\"}}, \"43\": {\"inputs\": {\"value\": \"\"}, \"class_type\": \"PrimitiveStringMultiline\", \"_meta\": {\"title\": \"提示词\"}}, \"45\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考1\"}}, \"63\": {\"inputs\": {\"lora_name\": \"h3_image_character_swap_v1.safetensors\", \"strength_model\": 1, \"model\": [\"29\", 0]}, \"class_type\": \"LoraLoaderModelOnly\", \"_meta\": {\"title\": \"Load LoRA (Model Only) · Character Swap V1\"}}, \"64\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考2\"}}, \"69\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考3\"}}, \"78\": {\"inputs\": {\"attention\": \"pytorch attention\", \"model\": [\"63\", 0]}, \"class_type\": \"ModelAttentionBackend\", \"_meta\": {\"title\": \"模型注意力后端\"}}}, \"client_id\": \"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "H3 r2i · 3张参考图",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "64",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "69",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  },
+  {
+    "id": "svc_h3_r2i_4img",
+    "name": "H3图生图·4张参考",
+    "baseUrl": "__AIGC_BASE__",
+    "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\": {\"9\": {\"inputs\": {\"filename_prefix\": \"juliu-output/4_r2i\", \"images\": [\"42\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image · Character swap\"}}, \"29\": {\"inputs\": {\"unet_name\": \"minimax_h3_image_pruned_int8_convrot.safetensors\", \"weight_dtype\": \"default\"}, \"class_type\": \"UNETLoader\", \"_meta\": {\"title\": \"Load Diffusion Model · H3 Image INT8\"}}, \"30\": {\"inputs\": {\"clip_name\": \"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\", \"type\": \"minimax\", \"device\": \"default\"}, \"class_type\": \"CLIPLoader\", \"_meta\": {\"title\": \"Load CLIP · MiniMax NVFP4\"}}, \"31\": {\"inputs\": {\"vae_name\": \"minimax_h3_image_vae_fp16.safetensors\"}, \"class_type\": \"VAELoader\", \"_meta\": {\"title\": \"Load VAE · H3 Image FP16\"}}, \"32\": {\"inputs\": {\"prompt\": [\"43\", 0], \"width\": 480, \"height\": 736, \"clip\": [\"30\", 0], \"vae\": [\"31\", 0], \"images.image_0\": [\"45\", 0], \"images.image_1\": [\"64\", 0], \"images.image_2\": [\"69\", 0], \"images.image_3\": [\"70\", 0]}, \"class_type\": \"MiniMaxH3ImageConditioning\", \"_meta\": {\"title\": \"MiniMax H3 图像条件化\"}}, \"33\": {\"inputs\": {\"conditioning\": [\"32\", 0]}, \"class_type\": \"ConditioningZeroOut\", \"_meta\": {\"title\": \"ConditioningZeroOut\"}}, \"38\": {\"inputs\": {\"seed\": 904234, \"steps\": 6, \"cfg\": 1, \"sampler_name\": \"euler\", \"scheduler\": \"simple\", \"denoise\": 1, \"model\": [\"78\", 0], \"positive\": [\"32\", 0], \"negative\": [\"33\", 0], \"latent_image\": [\"32\", 1]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler · Fixed Rain Rosette seed\"}}, \"42\": {\"inputs\": {\"samples\": [\"38\", 0], \"vae\": [\"31\", 0]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE解码\"}}, \"43\": {\"inputs\": {\"value\": \"\"}, \"class_type\": \"PrimitiveStringMultiline\", \"_meta\": {\"title\": \"提示词\"}}, \"45\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考1\"}}, \"63\": {\"inputs\": {\"lora_name\": \"h3_image_character_swap_v1.safetensors\", \"strength_model\": 1, \"model\": [\"29\", 0]}, \"class_type\": \"LoraLoaderModelOnly\", \"_meta\": {\"title\": \"Load LoRA (Model Only) · Character Swap V1\"}}, \"64\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考2\"}}, \"69\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考3\"}}, \"70\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考4\"}}, \"78\": {\"inputs\": {\"attention\": \"pytorch attention\", \"model\": [\"63\", 0]}, \"class_type\": \"ModelAttentionBackend\", \"_meta\": {\"title\": \"模型注意力后端\"}}}, \"client_id\": \"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "H3 r2i · 4张参考图",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "64",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "69",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "70",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  },
+  {
+    "id": "svc_h3_r2i_5img",
+    "name": "H3图生图·5张参考",
+    "baseUrl": "__AIGC_BASE__",
+    "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\": {\"9\": {\"inputs\": {\"filename_prefix\": \"juliu-output/5_r2i\", \"images\": [\"42\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image · Character swap\"}}, \"29\": {\"inputs\": {\"unet_name\": \"minimax_h3_image_pruned_int8_convrot.safetensors\", \"weight_dtype\": \"default\"}, \"class_type\": \"UNETLoader\", \"_meta\": {\"title\": \"Load Diffusion Model · H3 Image INT8\"}}, \"30\": {\"inputs\": {\"clip_name\": \"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\", \"type\": \"minimax\", \"device\": \"default\"}, \"class_type\": \"CLIPLoader\", \"_meta\": {\"title\": \"Load CLIP · MiniMax NVFP4\"}}, \"31\": {\"inputs\": {\"vae_name\": \"minimax_h3_image_vae_fp16.safetensors\"}, \"class_type\": \"VAELoader\", \"_meta\": {\"title\": \"Load VAE · H3 Image FP16\"}}, \"32\": {\"inputs\": {\"prompt\": [\"43\", 0], \"width\": 480, \"height\": 736, \"clip\": [\"30\", 0], \"vae\": [\"31\", 0], \"images.image_0\": [\"45\", 0], \"images.image_1\": [\"64\", 0], \"images.image_2\": [\"69\", 0], \"images.image_3\": [\"70\", 0], \"images.image_4\": [\"71\", 0]}, \"class_type\": \"MiniMaxH3ImageConditioning\", \"_meta\": {\"title\": \"MiniMax H3 图像条件化\"}}, \"33\": {\"inputs\": {\"conditioning\": [\"32\", 0]}, \"class_type\": \"ConditioningZeroOut\", \"_meta\": {\"title\": \"ConditioningZeroOut\"}}, \"38\": {\"inputs\": {\"seed\": 904234, \"steps\": 6, \"cfg\": 1, \"sampler_name\": \"euler\", \"scheduler\": \"simple\", \"denoise\": 1, \"model\": [\"78\", 0], \"positive\": [\"32\", 0], \"negative\": [\"33\", 0], \"latent_image\": [\"32\", 1]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler · Fixed Rain Rosette seed\"}}, \"42\": {\"inputs\": {\"samples\": [\"38\", 0], \"vae\": [\"31\", 0]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE解码\"}}, \"43\": {\"inputs\": {\"value\": \"\"}, \"class_type\": \"PrimitiveStringMultiline\", \"_meta\": {\"title\": \"提示词\"}}, \"45\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考1\"}}, \"63\": {\"inputs\": {\"lora_name\": \"h3_image_character_swap_v1.safetensors\", \"strength_model\": 1, \"model\": [\"29\", 0]}, \"class_type\": \"LoraLoaderModelOnly\", \"_meta\": {\"title\": \"Load LoRA (Model Only) · Character Swap V1\"}}, \"64\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考2\"}}, \"69\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考3\"}}, \"70\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考4\"}}, \"71\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考5\"}}, \"78\": {\"inputs\": {\"attention\": \"pytorch attention\", \"model\": [\"63\", 0]}, \"class_type\": \"ModelAttentionBackend\", \"_meta\": {\"title\": \"模型注意力后端\"}}}, \"client_id\": \"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "H3 r2i · 5张参考图",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "64",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "69",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "70",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "71",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  },
+  {
+    "id": "svc_h3_r2i_6img",
+    "name": "H3图生图·6张参考",
+    "baseUrl": "__AIGC_BASE__",
+    "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\": {\"9\": {\"inputs\": {\"filename_prefix\": \"juliu-output/6_r2i\", \"images\": [\"42\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image · Character swap\"}}, \"29\": {\"inputs\": {\"unet_name\": \"minimax_h3_image_pruned_int8_convrot.safetensors\", \"weight_dtype\": \"default\"}, \"class_type\": \"UNETLoader\", \"_meta\": {\"title\": \"Load Diffusion Model · H3 Image INT8\"}}, \"30\": {\"inputs\": {\"clip_name\": \"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\", \"type\": \"minimax\", \"device\": \"default\"}, \"class_type\": \"CLIPLoader\", \"_meta\": {\"title\": \"Load CLIP · MiniMax NVFP4\"}}, \"31\": {\"inputs\": {\"vae_name\": \"minimax_h3_image_vae_fp16.safetensors\"}, \"class_type\": \"VAELoader\", \"_meta\": {\"title\": \"Load VAE · H3 Image FP16\"}}, \"32\": {\"inputs\": {\"prompt\": [\"43\", 0], \"width\": 480, \"height\": 736, \"clip\": [\"30\", 0], \"vae\": [\"31\", 0], \"images.image_0\": [\"45\", 0], \"images.image_1\": [\"64\", 0], \"images.image_2\": [\"69\", 0], \"images.image_3\": [\"70\", 0], \"images.image_4\": [\"71\", 0], \"images.image_5\": [\"72\", 0]}, \"class_type\": \"MiniMaxH3ImageConditioning\", \"_meta\": {\"title\": \"MiniMax H3 图像条件化\"}}, \"33\": {\"inputs\": {\"conditioning\": [\"32\", 0]}, \"class_type\": \"ConditioningZeroOut\", \"_meta\": {\"title\": \"ConditioningZeroOut\"}}, \"38\": {\"inputs\": {\"seed\": 904234, \"steps\": 6, \"cfg\": 1, \"sampler_name\": \"euler\", \"scheduler\": \"simple\", \"denoise\": 1, \"model\": [\"78\", 0], \"positive\": [\"32\", 0], \"negative\": [\"33\", 0], \"latent_image\": [\"32\", 1]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler · Fixed Rain Rosette seed\"}}, \"42\": {\"inputs\": {\"samples\": [\"38\", 0], \"vae\": [\"31\", 0]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE解码\"}}, \"43\": {\"inputs\": {\"value\": \"\"}, \"class_type\": \"PrimitiveStringMultiline\", \"_meta\": {\"title\": \"提示词\"}}, \"45\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考1\"}}, \"63\": {\"inputs\": {\"lora_name\": \"h3_image_character_swap_v1.safetensors\", \"strength_model\": 1, \"model\": [\"29\", 0]}, \"class_type\": \"LoraLoaderModelOnly\", \"_meta\": {\"title\": \"Load LoRA (Model Only) · Character Swap V1\"}}, \"64\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考2\"}}, \"69\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考3\"}}, \"70\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考4\"}}, \"71\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考5\"}}, \"72\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考6\"}}, \"78\": {\"inputs\": {\"attention\": \"pytorch attention\", \"model\": [\"63\", 0]}, \"class_type\": \"ModelAttentionBackend\", \"_meta\": {\"title\": \"模型注意力后端\"}}}, \"client_id\": \"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "H3 r2i · 6张参考图",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "64",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "69",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "70",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "71",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "72",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  },
+  {
+    "id": "svc_h3_r2i_7img",
+    "name": "H3图生图·7张参考",
+    "baseUrl": "__AIGC_BASE__",
+    "apiKey": "Basic __REPLACE_WITH_COMFYUI_AUTH__",
+    "model": "comfyui",
+    "models": [
+      "comfyui"
+    ],
+    "provider": "custom",
+    "adapter": {
+      "type": "comfyui-prompt",
+      "authPrefix": "",
+      "path": "/prompt",
+      "pollPath": "/history/{id}",
+      "workflowTemplate": "{\"prompt\": {\"9\": {\"inputs\": {\"filename_prefix\": \"juliu-output/7_r2i\", \"images\": [\"42\", 0]}, \"class_type\": \"SaveImage\", \"_meta\": {\"title\": \"Save Image · Character swap\"}}, \"29\": {\"inputs\": {\"unet_name\": \"minimax_h3_image_pruned_int8_convrot.safetensors\", \"weight_dtype\": \"default\"}, \"class_type\": \"UNETLoader\", \"_meta\": {\"title\": \"Load Diffusion Model · H3 Image INT8\"}}, \"30\": {\"inputs\": {\"clip_name\": \"qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors\", \"type\": \"minimax\", \"device\": \"default\"}, \"class_type\": \"CLIPLoader\", \"_meta\": {\"title\": \"Load CLIP · MiniMax NVFP4\"}}, \"31\": {\"inputs\": {\"vae_name\": \"minimax_h3_image_vae_fp16.safetensors\"}, \"class_type\": \"VAELoader\", \"_meta\": {\"title\": \"Load VAE · H3 Image FP16\"}}, \"32\": {\"inputs\": {\"prompt\": [\"43\", 0], \"width\": 480, \"height\": 736, \"clip\": [\"30\", 0], \"vae\": [\"31\", 0], \"images.image_0\": [\"45\", 0], \"images.image_1\": [\"64\", 0], \"images.image_2\": [\"69\", 0], \"images.image_3\": [\"70\", 0], \"images.image_4\": [\"71\", 0], \"images.image_5\": [\"72\", 0], \"images.image_6\": [\"73\", 0]}, \"class_type\": \"MiniMaxH3ImageConditioning\", \"_meta\": {\"title\": \"MiniMax H3 图像条件化\"}}, \"33\": {\"inputs\": {\"conditioning\": [\"32\", 0]}, \"class_type\": \"ConditioningZeroOut\", \"_meta\": {\"title\": \"ConditioningZeroOut\"}}, \"38\": {\"inputs\": {\"seed\": 904234, \"steps\": 6, \"cfg\": 1, \"sampler_name\": \"euler\", \"scheduler\": \"simple\", \"denoise\": 1, \"model\": [\"78\", 0], \"positive\": [\"32\", 0], \"negative\": [\"33\", 0], \"latent_image\": [\"32\", 1]}, \"class_type\": \"KSampler\", \"_meta\": {\"title\": \"KSampler · Fixed Rain Rosette seed\"}}, \"42\": {\"inputs\": {\"samples\": [\"38\", 0], \"vae\": [\"31\", 0]}, \"class_type\": \"VAEDecode\", \"_meta\": {\"title\": \"VAE解码\"}}, \"43\": {\"inputs\": {\"value\": \"\"}, \"class_type\": \"PrimitiveStringMultiline\", \"_meta\": {\"title\": \"提示词\"}}, \"45\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考1\"}}, \"63\": {\"inputs\": {\"lora_name\": \"h3_image_character_swap_v1.safetensors\", \"strength_model\": 1, \"model\": [\"29\", 0]}, \"class_type\": \"LoraLoaderModelOnly\", \"_meta\": {\"title\": \"Load LoRA (Model Only) · Character Swap V1\"}}, \"64\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考2\"}}, \"69\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考3\"}}, \"70\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考4\"}}, \"71\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考5\"}}, \"72\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考6\"}}, \"73\": {\"inputs\": {\"image\": \"transparent.png\"}, \"class_type\": \"LoadImage\", \"_meta\": {\"title\": \"参考7\"}}, \"78\": {\"inputs\": {\"attention\": \"pytorch attention\", \"model\": [\"63\", 0]}, \"class_type\": \"ModelAttentionBackend\", \"_meta\": {\"title\": \"模型注意力后端\"}}}, \"client_id\": \"ai-cut\"}",
+      "inputMap": {
+        "version": 1,
+        "kind": "image-to-image",
+        "summary": "H3 r2i · 7张参考图",
+        "bindings": [
+          {
+            "role": "image",
+            "nodeId": "45",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "64",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "69",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "70",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "71",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "72",
+            "field": "image"
+          },
+          {
+            "role": "image",
+            "nodeId": "73",
+            "field": "image"
+          },
+          {
+            "role": "prompt",
+            "nodeId": "43",
+            "field": "value"
+          },
+          {
+            "role": "width",
+            "nodeId": "32",
+            "field": "width"
+          },
+          {
+            "role": "height",
+            "nodeId": "32",
+            "field": "height"
+          }
+        ],
+        "source": "heuristic",
+        "analyzedAt": 1795533569663
+      }
+    }
+  }
+]

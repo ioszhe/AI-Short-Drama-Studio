@@ -49,7 +49,8 @@ import { collectShotRefIds, collectShotBoardRefIds, collectShotKeyframeRefIds, c
 import { resolveShotPlace } from '@/utils/shotPlace'
 import { DIRECTOR_TIMELINE_SPEC, directorTimelineIssue, h3DirectorBodyIssue, preservesScreenText } from '@/utils/shotPrompt'
 import { videoRequiresStoryboard } from '@/utils/storyboardGate'
-import { stillModeForShot, shotsMissingKeyframe, shotsMissingStoryboard, needsShotFrames, shotUsesFrames } from '@/utils/videoStill'
+import { extractH3ImagePromptBody, resolveShotImagePrompt } from '@/utils/shotImagePrompt'
+import { stillModeForShot, shotsMissingKeyframe, shotsMissingStoryboard, shotsMissingFrames, needsShotFrames, shotUsesFrames } from '@/utils/videoStill'
 import {
   extractPlayDirectives,
   extractSceneSlice
@@ -84,7 +85,7 @@ import { isPlayApproved, PLAY_GATE_MSG } from './playGate'
 import { generateFinalCut } from './exportFinal'
 import { setActiveProjectDir } from '@/services/storage'
 import { toDigitalHumanWav, extractVideoLastFrame } from '@/services/ffmpeg'
-import type { AspectRatio, CanvasNode, ID, Project, Scene, Shot, StoryProp, Subject, VideoGenModel, VideoResolution } from '@/types'
+import type { AspectRatio, CanvasNode, ID, ImageRefBinding, Project, Scene, Shot, StoryProp, Subject, VideoGenModel, VideoResolution } from '@/types'
 import {
   isH3VideoFamily,
   normalizeH3GenMode,
@@ -94,10 +95,11 @@ import {
   videoMaxSeconds,
   videoMinSeconds
 } from '@/types'
-import { canvasReferenceSlotEntries, resolvedCanvasReferenceAssetIds } from '@/services/canvas/references'
+import { canvasNodeOutputAssetId, canvasReferenceSlotEntries, resolvedCanvasReferenceAssetIds } from '@/services/canvas/references'
 import { resolveH3PromptProfile } from './videoPromptProfile'
 import { withVideoReferenceBlock } from '@/utils/videoReferenceBlock'
 import { optimizeH3FullReference } from '@/services/ai/h3FullReference'
+import { isH3ImageProfile, optimizeH3ImagePrompt, type H3ImageReference } from '@/services/ai/h3ImagePrompt'
 
 export type RunProgress = (nodeId: string, msg: string) => void
 export type NodeRunOpts = { hd?: boolean }
@@ -157,17 +159,6 @@ function patchNode(
   if (!node) return
   node.status = status
   node.error = error
-}
-
-async function productRefBlobs() {
-  const project = useProjectStore()
-  const assets = useAssetsStore()
-  const blobs: Blob[] = []
-  for (const id of project.current?.script?.referenceAssetIds ?? []) {
-    const b = await assets.getBlob(id)
-    if (b) blobs.push(b)
-  }
-  return blobs.slice(0, 3)
 }
 
 function resolveLlmModel(override?: string): string | undefined {
@@ -288,23 +279,6 @@ function trackActivity(
   }
 }
 
-async function extraRefBlobs(ids: string[] | undefined, label: string) {
-  const assets = useAssetsStore()
-  const library = useLibraryStore()
-  const blobs: Blob[] = []
-  const labels: string[] = []
-  const seen = new Set<string>()
-  for (const id of ids ?? []) {
-    if (!id || seen.has(id)) continue
-    seen.add(id)
-    const b = (await assets.getBlob(id)) || (await library.getBlob(id))
-    if (!b) continue
-    blobs.push(b)
-    labels.push(label)
-  }
-  return { blobs, labels }
-}
-
 type SharedImageCategory = '角色' | '场景' | '道具' | '其他'
 
 async function saveGeneratedImageToSharedLibrary(
@@ -326,14 +300,10 @@ export async function generateSubjectSheet(sub: Subject, onProgress?: (msg: stri
   const latest = (project.current.subjects ?? []).find((s) => s.id === sub.id) || sub
   const look = lookFromScript(project.current.script)
   const style = look.style
-  const product = await productRefBlobs()
-  const extras = await extraRefBlobs(latest.referenceAssetIds, `角色「${latest.name}」补充参考，外貌必须一致`)
-  const useProduct = product.length > 0 && (Boolean(latest.fromReference) || latest.kind === 'other')
-  const refs = [...(useProduct ? product : []), ...extras.blobs].slice(0, 10)
-  const labels = [
-    ...(useProduct ? product.map(() => `角色「${latest.name}」参考照片，外貌必须一致`) : []),
-    ...extras.labels
-  ].slice(0, 10)
+  const resolved = await resolveImageRefs(subjectImageRefEntries(latest, project.current), latest.sheetRefBindings)
+  const refs = resolved.blobs
+  const labels = resolved.labels
+  project.updateSubject(latest.id, { sheetRefBindings: resolved.bindings })
   const prompt = subjectSendPrompt(latest, project.current)
   if (prompt !== (latest.sheetPrompt || '')) {
     project.updateSubject(latest.id, { sheetPrompt: prompt })
@@ -383,12 +353,13 @@ export async function generatePropSheet(prop: StoryProp, onProgress?: (msg: stri
   if (!project.current) throw new Error('没有打开的项目')
   const latest = (project.current.props ?? []).find((item) => item.id === prop.id) || prop
   const look = lookFromScript(project.current.script)
-  const extras = await extraRefBlobs(latest.referenceAssetIds, `道具「${latest.name}」补充参考，形状材质必须一致`)
+  const resolved = await resolveImageRefs(propImageRefEntries(latest), latest.sheetRefBindings)
   const prompt = propSendPrompt(latest, project.current)
   if (prompt !== (latest.sheetPrompt || '')) {
     project.updateProp(latest.id, { sheetPrompt: prompt })
   }
-  onProgress?.(extras.blobs.length ? `生成道具多角度图（${extras.blobs.length} 张参考）...` : '生成道具多角度图...')
+  project.updateProp(latest.id, { sheetRefBindings: resolved.bindings })
+  onProgress?.(resolved.blobs.length ? `生成道具多角度图（${resolved.blobs.length} 张参考）...` : '生成道具多角度图...')
   const size = imageGenSize('sheet')
   const result = await generateImage(
     {
@@ -398,8 +369,8 @@ export async function generatePropSheet(prop: StoryProp, onProgress?: (msg: stri
       height: size.height,
       aspectRatio: '16:9',
       resolution: docImageResolution(findCanvasNode((node) => node.type === 'prop' && node.data.propId === latest.id)),
-      referenceImages: extras.blobs.length ? extras.blobs : undefined,
-      referenceLabels: extras.labels.length ? extras.labels : undefined,
+      referenceImages: resolved.blobs.length ? resolved.blobs : undefined,
+      referenceLabels: resolved.labels.length ? resolved.labels : undefined,
       model: imageModelForProject(project.current.pipelineMode),
       signal
     },
@@ -439,21 +410,9 @@ export async function generateScenePropSheet(
   if (!latest.propSheetPrompt?.trim()) {
     project.updateScene(latest.id, { propSheetPrompt: prompt })
   }
-  const refs: Blob[] = []
-  const labels: string[] = []
-  if (latest.plateAssetId) {
-    const plate = await assets.getBlob(latest.plateAssetId)
-    if (plate) {
-      refs.push(plate)
-      labels.push(`场景锚点「${latest.name}」，关键道具的时代、材质与配色必须匹配这个场景`)
-    }
-  }
-  const extras = await extraRefBlobs(latest.propReferenceAssetIds, `关键道具补充参考，物件外观必须一致`)
-  refs.push(...extras.blobs)
-  labels.push(...extras.labels)
-  const clippedRefs = refs.slice(0, 10)
-  const clippedLabels = labels.slice(0, 10)
-  onProgress?.(clippedRefs.length ? `生成关键道具图（${clippedRefs.length} 张参考）...` : '生成关键道具图...')
+  const resolved = await resolveImageRefs(scenePropImageRefEntries(latest), latest.propSheetRefBindings)
+  project.updateScene(latest.id, { propSheetRefBindings: resolved.bindings })
+  onProgress?.(resolved.blobs.length ? `生成关键道具图（${resolved.blobs.length} 张参考）...` : '生成关键道具图...')
   const size = imageGenSize('sheet')
   const result = await generateImage(
     {
@@ -465,8 +424,8 @@ export async function generateScenePropSheet(
       resolution: docImageResolution(
         findCanvasNode((node) => node.type === 'sceneProps' && node.data.sceneId === latest.id)
       ),
-      referenceImages: clippedRefs.length ? clippedRefs : undefined,
-      referenceLabels: clippedLabels.length ? clippedLabels : undefined,
+      referenceImages: resolved.blobs.length ? resolved.blobs : undefined,
+      referenceLabels: resolved.labels.length ? resolved.labels : undefined,
       model: imageModelForProject(project.current.pipelineMode),
       signal
     },
@@ -497,12 +456,13 @@ export async function generateScenePlate(scn: Scene, onProgress?: (msg: string) 
   const latest = (project.current.scenes ?? []).find((s) => s.id === scn.id) || scn
   const look = lookFromScript(project.current.script)
   const style = look.style
-  const extras = await extraRefBlobs(latest.referenceAssetIds, `场景「${latest.name}」参考，空间和光线必须一致`)
+  const resolved = await resolveImageRefs(sceneImageRefEntries(latest), latest.plateRefBindings)
+  project.updateScene(latest.id, { plateRefBindings: resolved.bindings })
   const prompt = sceneSendPrompt(latest, project.current)
   if (!latest.platePrompt?.trim()) {
     project.updateScene(latest.id, { platePrompt: prompt })
   }
-  onProgress?.(extras.blobs.length ? `生成场景锚点图（${extras.blobs.length} 张参考）...` : '生成场景锚点图...')
+  onProgress?.(resolved.blobs.length ? `生成场景锚点图（${resolved.blobs.length} 张参考）...` : '生成场景锚点图...')
   const size = imageGenSize('sheet')
   const result = await generateImage(
     {
@@ -512,8 +472,8 @@ export async function generateScenePlate(scn: Scene, onProgress?: (msg: string) 
       height: size.height,
       aspectRatio: '16:9',
       resolution: docImageResolution(findCanvasNode((node) => node.type === 'scene' && node.data.sceneId === latest.id)),
-      referenceImages: extras.blobs.length ? extras.blobs.slice(0, 10) : undefined,
-      referenceLabels: extras.labels.length ? extras.labels.slice(0, 10) : undefined,
+      referenceImages: resolved.blobs.length ? resolved.blobs : undefined,
+      referenceLabels: resolved.labels.length ? resolved.labels : undefined,
       model: imageModelForProject(project.current.pipelineMode),
       signal
     },
@@ -551,17 +511,17 @@ export async function generateShotBoard(shot: Shot, onProgress?: (msg: string) =
   }
   const look = lookFromScript(project.current.script)
   const style = look.style
-  const bundle = collectShotBoardRefIds(shot, project.current)
-  const blobs: Blob[] = []
-  const labels: string[] = []
-  for (let i = 0; i < bundle.ids.length; i++) {
-    const b = (await assets.getBlob(bundle.ids[i])) || (await useLibraryStore().getBlob(bundle.ids[i]))
-    if (!b) continue
-    blobs.push(b)
-    labels.push(bundle.labels[i])
-  }
-  const prompt = boardSendPrompt(shot, project.current)
-  if (!shot.boardPrompt?.trim()) {
+  const resolved = await resolveImageRefs(shotImageRefEntries(shot, project.current, 'board'), shot.boardRefBindings)
+  project.updateShot(shot.id, { boardRefBindings: resolved.bindings })
+  const blobs = resolved.blobs
+  const labels = resolved.labels
+  let prompt = boardSendPrompt(shot, project.current)
+  const boardStored = shot.boardPrompt?.trim() || ''
+  const boardH3Body = boardStored ? extractH3ImagePromptBody(boardStored) : null
+  if (boardH3Body) {
+    // H3 优化过的看板稿：原样保留，只发英文正文，不覆盖。
+    prompt = boardH3Body
+  } else if (!boardStored) {
     project.updateShot(shot.id, { boardPrompt: prompt })
   }
   onProgress?.(blobs.length ? `画故事看板（${blobs.length} 张参考）...` : '画故事看板...')
@@ -626,35 +586,38 @@ export async function generateShotImage(shot: Shot, onProgress?: (msg: string) =
   }
   const look = lookFromScript(project.current.script)
   const style = look.style
-  const bundle = videoRequiresStoryboard(project.current)
-    ? collectShotRefIds(shot, project.current)
-    : collectShotKeyframeRefIds(shot, project.current)
-  const blobs: Blob[] = []
-  const labels: string[] = []
-  const library = useLibraryStore()
-  for (let i = 0; i < bundle.ids.length; i++) {
-    const b = (await assets.getBlob(bundle.ids[i])) || (await library.getBlob(bundle.ids[i]))
-    if (!b) continue
-    blobs.push(b)
-    labels.push(bundle.labels[i])
-  }
-  let prompt = shotImageSendPrompt(shot, project.current)
-  if (!videoRequiresStoryboard(project.current) && !/2\s*列|四宫格|正好\s*4\s*格/.test(prompt)) {
-    prompt = defaultShotImagePrompt(shot, project.current)
-  }
-  if (prompt !== (shot.imagePrompt || '')) {
-    project.updateShot(shot.id, { imagePrompt: prompt })
+  const resolved = await resolveImageRefs(shotImageRefEntries(shot, project.current, 'image'), shot.imageRefBindings)
+  project.updateShot(shot.id, { imageRefBindings: resolved.bindings })
+  const blobs = resolved.blobs
+  const labels = resolved.labels
+  const stored = shot.imagePrompt?.trim() || ''
+  // 用户看过/改过的稿（stored 非空）就是权威，重新生成绝不用默认稿覆盖。
+  // 老 bug：isFourGrid 只靠"四宫格"关键词判定，用户改稿去掉关键词就被默认稿写回覆盖。
+  // 判定与写回策略收敛到纯函数 resolveShotImagePrompt，便于回归测试锁住行为。
+  const promptResolution = resolveShotImagePrompt({
+    stored,
+    sentPrompt: shotImageSendPrompt(shot, project.current),
+    defaultPrompt: defaultShotImagePrompt(shot, project.current),
+    requiresStoryboard: videoRequiresStoryboard(project.current),
+  })
+  const prompt = promptResolution.prompt
+  const isFourGrid = promptResolution.isFourGrid
+  if (promptResolution.writeBack !== undefined && promptResolution.writeBack !== stored) {
+    project.updateShot(shot.id, { imagePrompt: promptResolution.writeBack })
   }
   onProgress?.(blobs.length ? `画四宫格关键帧（${blobs.length} 张人物/场景参考）...` : '画四宫格关键帧...')
   const aspectRatio = shotNodeAspect(project.current, shot.id, 'shotImage')
-  const size = imageGenSize('shot', aspectRatio)
+  // 四宫格是 2×2 中间产物（给视频做动作参考），固定 16:9 横版 1280×720，与成片比例无关。
+  // 单宫格关键帧仍跟随分镜比例（imageGenSize）。比例标签同步为 16:9，避免 prompt 前缀与实际尺寸矛盾。
+  const sendAspect: AspectRatio = isFourGrid ? '16:9' : aspectRatio
+  const size = isFourGrid ? { width: 1280, height: 720 } : imageGenSize('shot', aspectRatio)
   const result = await generateImage(
     {
       prompt,
       style,
       width: size.width,
       height: size.height,
-      aspectRatio,
+      aspectRatio: sendAspect,
       resolution: docImageResolution(findCanvasNode((node) => node.type === 'shotImage' && node.data.shotId === shot.id)),
       referenceImages: blobs.length ? blobs : undefined,
       referenceLabels: labels.length ? labels : undefined,
@@ -1017,7 +980,7 @@ async function regenerateDigitalHumanShot(
       mode: 'I2VA',
       videoProfileId: shot.videoProfileId,
       signal,
-      resumeTaskId: shot.videoTaskId,
+      resumeTaskId: undefined, // 点生成永远提交新词，不 resume 旧任务（残留 taskId 会让提交层跳过 /prompt 复用老词）
       onTaskSubmitted: async (taskId) => {
         project.updateShot(shot.id, { videoTaskId: taskId })
         await project.save()
@@ -1296,6 +1259,14 @@ export async function generateShotVideo(shot: Shot, onProgress?: (msg: string) =
   shot = refreshShot(shot.id)
   const project = useProjectStore()
   const assets = useAssetsStore()
+  // 点「重新生成」就是按当前提示词重新出片，绝不能复用上一次提交的任务 id。
+  // 一旦带着旧 videoTaskId，提交层（adapters.ts 的 resumeTaskId 分支）会跳过 /prompt、
+  // 复用旧任务，表现就是「页面显示新词、接口提交/ComfyUI 侧还是老词」。
+  // 这里兜底清一次：无论改词走了哪条路径、是否异常残留，点生成都会重新提交新词。
+  if (shot.videoTaskId) {
+    project.updateShot(shot.id, { videoTaskId: undefined })
+    shot = { ...shot, videoTaskId: undefined }
+  }
   if (!project.current) throw new Error('没有打开的项目')
   if (!(shot.compiledVideoPrompt || '').trim()) {
     throw new Error('图生视频提示词为空。请自己填写，或主动点击“优化提示词 / 按分镜重铺”；系统不会自动回填。')
@@ -1384,7 +1355,8 @@ export async function generateShotVideo(shot: Shot, onProgress?: (msg: string) =
       const onScreenNames = cast.map((subject) => subject.name)
       const voiceMode = spoken ? resolveH3VoiceMode(shot, onScreenNames) : 'none'
       shot = refreshShot(shot.id)
-      const officialPrompt = videoSendPrompt(shot, project.current)
+      // 与常规分支一致：提交前剥离历史遗留的【实际参考图对应】中文块，只发 H3 认的正文。
+      const officialPrompt = withVideoReferenceBlock(videoSendPrompt(shot, project.current), [])
       onProgress?.('使用节点上的完整提示词出视频（首尾帧）…')
       const result = await generateVideo(
         {
@@ -1416,7 +1388,7 @@ export async function generateShotVideo(shot: Shot, onProgress?: (msg: string) =
           h3GenMode: 'fl2va',
           mode: 'I2VA',
           signal,
-          resumeTaskId: shot.videoTaskId,
+          resumeTaskId: undefined, // 点生成永远提交新词，不 resume 旧任务（残留 taskId 会让提交层跳过 /prompt 复用老词）
           onTaskSubmitted: async (taskId) => {
             project.updateShot(shot.id, { videoTaskId: taskId })
             await project.save()
@@ -1532,12 +1504,10 @@ export async function generateShotVideo(shot: Shot, onProgress?: (msg: string) =
   const hasKeyframeFrame = packed.some((entry) => entry.kind === 'keyframe')
   const h3Mode = hasKeyframeFrame || hasIdentityRefs || packed.length > 1 ? 'R2VA' : 'I2VA'
   shot = refreshShot(shot.id)
+  // 参考图对应块只在提交时按当前图片顺序拼进 prompt，绝不写回 compiledVideoPrompt。
+  // 节点/视频页里用户手改的词才是权威稿：回写会把新词规范化成带旧块的稿子，
+  // 表现为“输入的新提示词重新生成后又变回老的”（图片侧同款问题已在 resolveShotImagePrompt 修复）。
   const officialPrompt = withVideoReferenceBlock(videoSendPrompt(shot, project.current), packed)
-  if (officialPrompt !== shot.compiledVideoPrompt) {
-    project.setShotVideoPrompt(shot.id, officialPrompt)
-    await project.save()
-    onProgress?.('已按实际参考图顺序更新节点中的图片对应关系')
-  }
   onProgress?.('使用节点上的完整提示词出视频…')
   const slotNames = packed.map((entry, index) =>
     entry.kind === 'character'
@@ -1583,7 +1553,7 @@ export async function generateShotVideo(shot: Shot, onProgress?: (msg: string) =
       h3GenMode: 'reference',
       mode: h3Mode,
       signal,
-      resumeTaskId: shot.videoTaskId,
+      resumeTaskId: undefined, // 点生成永远提交新词，不 resume 旧任务（残留 taskId 会让提交层跳过 /prompt 复用老词）
       onTaskSubmitted: async (taskId) => {
         project.updateShot(shot.id, { videoTaskId: taskId })
         await project.save()
@@ -1718,7 +1688,7 @@ ${DIRECTOR_TIMELINE_SPEC}
     ],
     temperature: 0.5,
     useProviderOutputLimit: true,
-    timeoutMs: 300_000,
+    timeoutMs: 3_600_000,
     signal: input.signal
   })
   const text = stripReasoningLeak(
@@ -2401,10 +2371,14 @@ const GROUP_GEN_TYPES = new Set([
   'sceneProps',
   'shotVideo'
 ])
-const IMAGE_GEN_CONCURRENCY = 3
+const IMAGE_GEN_CONCURRENCY = 1
 
 export function groupGenerateJobId(groupId: string) {
   return `${groupId}:gen`
+}
+
+export function groupFillJobId(groupId: string) {
+  return `${groupId}:fill`
 }
 
 function groupChildNodeIds(groupId: string): string[] {
@@ -2483,6 +2457,83 @@ export async function runGenerateGroup(
         (id) => runCanvasNode(id, (nid, msg) => onProgress?.(nid, msg), signal)
       )
       activity.done(chain ? `${noun}已按镜号顺序全部生成` : `${noun}已全部提交`)
+    } catch (e: any) {
+      activity.fail(e)
+      throw e
+    }
+  })
+}
+
+/**
+ * 分组标题栏「补缺」：只跑这一组里还没有产物的节点，已有的一律跳过。
+ * 与「一键生成」（整组强制重跑）相对；判缺用的谓词与 agent 的 generateMissing* 一致。
+ */
+export async function runFillGroup(
+  groupId: string,
+  onProgress?: RunProgress,
+  signal?: AbortSignal
+) {
+  if (
+    groupId !== 'group-subjects' &&
+    groupId !== 'group-props' &&
+    groupId !== 'group-scenes' &&
+    groupId !== 'group-shots' &&
+    groupId !== 'group-frames' &&
+    groupId !== 'group-videos'
+  ) {
+    throw new Error('这个分组不能补缺')
+  }
+  const project = useProjectStore()
+  const p = project.current
+  if (!p?.canvas) throw new Error('画布为空')
+  if (
+    (groupId === 'group-shots' || groupId === 'group-frames' || groupId === 'group-videos') &&
+    !isPlayApproved(p)
+  ) {
+    throw new Error(PLAY_GATE_MSG)
+  }
+  return withNodeJob(groupFillJobId(groupId), async () => {
+    ensureNotCancelled(signal)
+    const source = onProgress ? 'agent' : 'canvas'
+    const noun =
+      groupId === 'group-subjects' ? '人物四视图'
+        : groupId === 'group-props' ? '道具多角度图'
+          : groupId === 'group-scenes' ? '场景锚点图'
+            : groupId === 'group-videos' ? '分镜视频'
+              : groupId === 'group-frames' ? '首尾帧'
+                : '分镜关键帧'
+    const activity = trackActivity(groupId, `补缺${noun}`, source, (msg) => onProgress?.(groupId, msg))
+    try {
+      const missing: string[] = []
+      if (groupId === 'group-subjects') {
+        for (const s of p.subjects ?? []) if (!s.designSheetAssetId) missing.push(`subject:${s.id}`)
+      } else if (groupId === 'group-props') {
+        for (const item of p.props ?? []) if (!item.designSheetAssetId) missing.push(`prop:${item.id}`)
+      } else if (groupId === 'group-scenes') {
+        for (const s of p.scenes ?? []) if (!s.plateAssetId) missing.push(`scene:${s.id}`)
+      } else if (groupId === 'group-shots') {
+        for (const s of shotsMissingStoryboard(p)) missing.push(`shotBoard:${s.id}`)
+        for (const s of shotsMissingKeyframe(p)) missing.push(`shotImage:${s.id}`)
+      } else if (groupId === 'group-frames') {
+        for (const s of shotsMissingFrames(p)) missing.push(`shotFrames:${s.id}`)
+      } else {
+        await ensureShotFrames((msg) => onProgress?.(groupId, msg), signal)
+        for (const s of p.shots ?? []) if (!s.videoAssetId) missing.push(`shotVideo:${s.id}`)
+      }
+      const pending = missing.filter((id) => !isNodeRunning(id))
+      if (!pending.length) {
+        activity.done('这一组没有需要补缺的节点')
+        return
+      }
+      activity.progress(`补缺 ${pending.length} 个节点…`)
+      const chain = groupId === 'group-frames' || (groupId === 'group-videos' && isFl2vaChainActive(p))
+      const ordered = chain ? sortNodeIdsByShotIndex(p, pending) : pending
+      await mapPool(
+        ordered,
+        chain ? 1 : groupId === 'group-videos' ? VIDEO_GEN_CONCURRENCY : IMAGE_GEN_CONCURRENCY,
+        (id) => runCanvasNode(id, (nid, msg) => onProgress?.(nid, msg), signal)
+      )
+      activity.done(`${noun}已补齐 ${pending.length} 个`)
     } catch (e: any) {
       activity.fail(e)
       throw e
@@ -2753,24 +2804,41 @@ export async function generateFreeformVideo(
   if (!p) throw new Error('没有打开的项目')
   const node = p.canvas?.nodes.find((n) => n.id === nodeId)
   if (!node) throw new Error('找不到节点')
+  // 末帧续拍节点：图1在生成时从上一个视频实时取，不固化在参考图里。
+  const tailSourceId = node.data.tailContinuation ? node.data.tailSourceNodeId : undefined
   const prompt = node.data.prompt ?? ''
   if (!prompt.trim()) throw new Error('请先写提示词')
   const ids = resolvedCanvasReferenceAssetIds(p, node)
   const videoModel = normalizeVideoGenModel(node.data.videoModel)
-  const useFl2va = isH3VideoFamily(videoModel) && normalizeH3GenMode(node.data.h3GenMode) === 'fl2va'
+  // 续拍节点永远走「末帧当图1」的 reference 路径，即使被误切成 fl2va 也不改道。
+  const useFl2va = !tailSourceId && isH3VideoFamily(videoModel) && normalizeH3GenMode(node.data.h3GenMode) === 'fl2va'
   const requireLast = videoProfileById(node.data.videoProfileId)?.options?.lastFrameRequired === true
   const firstId = node.data.firstFrameAssetId || ids[0]
   const lastId = node.data.lastFrameAssetId || ids[1]
   if (useFl2va) {
     if (!firstId) throw new Error('请先选首帧')
     if (!lastId && requireLast) throw new Error('请先选尾帧')
-  } else if (!ids.length) {
+  } else if (!ids.length && !tailSourceId) {
     throw new Error('请先选至少一张参考图')
   }
-  onProgress?.(useFl2va && lastId ? '读取首帧和尾帧...' : '读取参考图...')
+  onProgress?.(tailSourceId ? '正在从上一个视频提取末帧作为图1…' : useFl2va && lastId ? '读取首帧和尾帧...' : '读取参考图...')
   const library = useLibraryStore()
   const blobs: Blob[] = []
-  if (useFl2va) {
+  if (tailSourceId) {
+    // 续拍链：图1 = 上游视频的实际末帧，实时提取；其余参考图顺序追加。
+    const sourceNode = p.canvas?.nodes.find((n) => n.id === tailSourceId)
+    const sourceAssetId = sourceNode ? canvasNodeOutputAssetId(p, sourceNode) : undefined
+    if (!sourceAssetId) throw new Error('上一个视频还没出片，先生成前面的视频再续拍。')
+    const videoBlob = (await assets.getBlob(sourceAssetId)) || (await library.getBlob(sourceAssetId))
+    if (!videoBlob) throw new Error('读取不到上一个视频，先重新生成前面的视频。')
+    const tailFrame = await extractVideoLastFrame(videoBlob, { preserveEnding: true })
+    blobs.push(tailFrame)
+    for (const id of ids) {
+      const b = (await assets.getBlob(id)) || (await library.getBlob(id))
+      if (!b) throw new Error(`第 ${blobs.length + 1} 张参考图读取失败，请重新添加后再生成。`)
+      blobs.push(b)
+    }
+  } else if (useFl2va) {
     blobs.push(await loadRefImageBlob(firstId, '首帧'))
     if (lastId) blobs.push(await loadRefImageBlob(lastId, '尾帧'))
   } else {
@@ -2814,7 +2882,7 @@ export async function generateFreeformVideo(
       h3GenMode: useFl2va && blobs[1] ? 'fl2va' : 'reference',
       mode: 'R2VA',
       signal,
-      resumeTaskId: node.data.videoTaskId,
+      resumeTaskId: undefined, // 自由节点点生成同样提交新词，不 resume 失败残留的旧任务
       onTaskSubmitted: async (taskId) => {
         project.patchCanvasNode(nodeId, { videoTaskId: taskId })
         await project.save()
@@ -2880,6 +2948,297 @@ export async function optimizeFreeformVideoPrompt(nodeId: string, signal?: Abort
   return compiled
 }
 
+/**
+ * 优化自由图片节点的提示词：H3 r2i 接入编译成官方英文静帧稿（<Picture N> 引用参考图），
+ * 其它接入走 promptCoach 的原文加厚。只改当前节点 prompt，不触发生成。
+ */
+export async function optimizeFreeformImagePrompt(nodeId: string, signal?: AbortSignal): Promise<string> {
+  ensureNotCancelled(signal)
+  const project = useProjectStore()
+  const p = project.current
+  if (!p) throw new Error('没有打开的项目')
+  const node = p.canvas?.nodes.find((n) => n.id === nodeId)
+  if (!node || node.type !== 'imageGen') throw new Error('找不到图片节点')
+  const source = (node.data.prompt || '').trim()
+  if (!source) throw new Error('请先写提示词')
+
+  const settings = useSettingsStore().config
+  const activeId = settings.activeImageId
+  const slotEntries = canvasReferenceSlotEntries(p, node)
+  const referenceIds = resolvedCanvasReferenceAssetIds(p, node)
+  const references = referenceIds.map((id, i) => ({
+    id,
+    name: slotEntries[i]?.name || `参考 ${i + 1}`,
+    kind: slotEntries[i]?.kind || 'extra'
+  }))
+
+  let compiled: string
+  if (isH3ImageProfile(activeId, settings.images)) {
+    compiled = await optimizeH3ImagePrompt({
+      source,
+      references,
+      aesthetic: p.script?.visualStyleOverride || p.script?.h3Aesthetic || p.script?.aesthetic,
+      aspectRatio: canvasNodeAspect(node, p.settings.aspectRatio),
+      signal
+    })
+  } else {
+    const { optimizeNodePrompt } = await import('@/services/ai/promptCoach')
+    const coached = await optimizeNodePrompt({
+      kind: 'image',
+      nodeLabel: node.data.label || '图片',
+      currentPrompt: source,
+      signal
+    })
+    compiled = coached.prompt
+  }
+
+  const currentNode = project.current?.canvas?.nodes.find((item) => item.id === nodeId)
+  if (!currentNode || (currentNode.data.prompt || '').trim() !== source ||
+      JSON.stringify(canvasReferenceSlotEntries(project.current!, currentNode)) !== JSON.stringify(slotEntries) ||
+      useSettingsStore().config.activeImageId !== activeId) {
+    throw new Error('优化期间提示词、参考图或出图接入已变更，请重新优化')
+  }
+  project.setCanvasNodePrompt(nodeId, compiled)
+  await project.save()
+  return compiled
+}
+
+function imageRefKindFromLabel(label: string): string {
+  if (/人设|角色|四视图|character|turnaround/i.test(label)) return 'character'
+  if (/场景|锚点|scene|plate/i.test(label)) return 'scene'
+  if (/道具|prop/i.test(label)) return 'prop'
+  if (/看板|故事看板|board|storyboard/i.test(label)) return 'board'
+  return 'extra'
+}
+
+type ImageRefEntry = { id?: ID; label: string }
+
+type ResolvedImageRefs = {
+  blobs: Blob[]
+  labels: string[]
+  bindings: ImageRefBinding[]
+  references: H3ImageReference[]
+}
+
+function finalizeImageRefs(blobs: Blob[], labels: string[], bindings: ImageRefBinding[]): ResolvedImageRefs {
+  const references: H3ImageReference[] = bindings.map((b) => ({
+    id: b.id,
+    name: b.label,
+    kind: imageRefKindFromLabel(b.label)
+  }))
+  return { blobs, labels, bindings, references }
+}
+
+async function blobForImageRef(id: ID): Promise<Blob | null> {
+  return (await useAssetsStore().getBlob(id)) || (await useLibraryStore().getBlob(id)) || null
+}
+
+function labeledEntries(ids: (ID | undefined)[] | undefined, label: string): ImageRefEntry[] {
+  return (ids ?? []).filter((id): id is ID => Boolean(id)).map((id) => ({ id, label }))
+}
+
+/** 各实体「候选参考图」的唯一定义：优化与生成都从这里取，保证编号口径一致。 */
+function subjectImageRefEntries(sub: Subject, p: Project): ImageRefEntry[] {
+  const scriptRefs = p.script?.referenceAssetIds ?? []
+  const useProduct = scriptRefs.length > 0 && (Boolean(sub.fromReference) || sub.kind === 'other')
+  return [
+    ...(useProduct ? labeledEntries(scriptRefs, `角色「${sub.name}」参考照片，外貌必须一致`) : []),
+    ...labeledEntries(sub.referenceAssetIds, `角色「${sub.name}」补充参考，外貌必须一致`)
+  ]
+}
+
+function propImageRefEntries(prop: StoryProp): ImageRefEntry[] {
+  return labeledEntries(prop.referenceAssetIds, `道具「${prop.name}」补充参考，形状材质必须一致`)
+}
+
+function scenePropImageRefEntries(scn: Scene): ImageRefEntry[] {
+  return [
+    ...(scn.plateAssetId ? [{ id: scn.plateAssetId, label: `场景锚点「${scn.name}」，关键道具的时代、材质与配色必须匹配这个场景` }] : []),
+    ...labeledEntries(scn.propReferenceAssetIds, '关键道具补充参考，物件外观必须一致')
+  ]
+}
+
+function sceneImageRefEntries(scn: Scene): ImageRefEntry[] {
+  return labeledEntries(scn.referenceAssetIds, `场景「${scn.name}」参考，空间和光线必须一致`)
+}
+
+function shotImageRefEntries(shot: Shot, p: Project, kind: 'board' | 'image'): ImageRefEntry[] {
+  const bundle = kind === 'board'
+    ? collectShotBoardRefIds(shot, p)
+    : videoRequiresStoryboard(p)
+      ? collectShotRefIds(shot, p)
+      : collectShotKeyframeRefIds(shot, p)
+  return bundle.ids.map((id, i) => ({ id, label: bundle.labels[i] || `参考 ${i + 1}` }))
+}
+
+/** 按 entries 顺序收集实际可读的参考图：去重、跳过失效 id。返回的 bindings 下标即 <Picture N> 的 N-1。 */
+async function collectImageRefEntries(entries: ImageRefEntry[], max = 10): Promise<ResolvedImageRefs> {
+  const blobs: Blob[] = []
+  const labels: string[] = []
+  const bindings: ImageRefBinding[] = []
+  const seen = new Set<string>()
+  for (const entry of entries) {
+    if (blobs.length >= max) break
+    if (!entry.id || seen.has(entry.id)) continue
+    seen.add(entry.id)
+    const blob = await blobForImageRef(entry.id)
+    if (!blob) continue
+    blobs.push(blob)
+    labels.push(entry.label)
+    bindings.push({ id: entry.id, label: entry.label })
+  }
+  return finalizeImageRefs(blobs, labels, bindings)
+}
+
+/**
+ * 优化与生成共用的参考图解析：
+ * - 有优化时写下的 bindings 且每张图仍可读 → 严格按该顺序提交，保证 <Picture N> 对应不错位；
+ * - 否则按 entries 重新收集并生成 bindings（调用方负责写回元数据）。
+ */
+async function resolveImageRefs(entries: ImageRefEntry[], saved?: ImageRefBinding[], max = 10): Promise<ResolvedImageRefs> {
+  if (saved?.length) {
+    const blobs: Blob[] = []
+    const kept: ImageRefBinding[] = []
+    for (const binding of saved.slice(0, max)) {
+      const blob = await blobForImageRef(binding.id)
+      if (!blob) return collectImageRefEntries(entries, max)
+      blobs.push(blob)
+      kept.push(binding)
+    }
+    if (blobs.length) {
+      return finalizeImageRefs(blobs, kept.map((b) => b.label), kept)
+    }
+  }
+  return collectImageRefEntries(entries, max)
+}
+
+/**
+ * 优化分镜出图节点（人物/道具/场景道具/场景/故事看板/关键帧）的实际出图提示词。
+ * 参考图收集与各自 generate 函数保持一致，保证 <Picture N> 对应真正发出去的图。
+ */
+export async function optimizeEntityImagePrompt(nodeId: string, signal?: AbortSignal): Promise<string> {
+  ensureNotCancelled(signal)
+  const project = useProjectStore()
+  const p = project.current
+  if (!p) throw new Error('没有打开的项目')
+  const node = p.canvas?.nodes.find((n) => n.id === nodeId)
+  if (!node) throw new Error('找不到节点')
+
+  const activeId = useSettingsStore().config.activeImageId
+  const h3 = isH3ImageProfile(activeId, useSettingsStore().config.images)
+
+  type EntityRead = {
+    source: string
+    refIds: string[]
+    references: H3ImageReference[]
+    aspectRatio: AspectRatio
+    writeBack: (compiled: string) => void
+  }
+  const read = async (): Promise<EntityRead> => {
+    const t = node.type
+    if (t === 'subject') {
+      const sub = (p.subjects ?? []).find((s) => s.id === node.data.subjectId)
+      if (!sub) throw new Error('找不到角色')
+      const resolved = await collectImageRefEntries(subjectImageRefEntries(sub, p))
+      return {
+        source: (sub.sheetPrompt || '').trim(),
+        refIds: resolved.bindings.map((b) => b.id),
+        references: resolved.references,
+        aspectRatio: canvasNodeAspect(node, p.settings.aspectRatio),
+        writeBack: (c) => project.updateSubject(sub.id, { sheetPrompt: c, sheetRefBindings: resolved.bindings })
+      }
+    }
+    if (t === 'prop') {
+      const prop = (p.props ?? []).find((x) => x.id === node.data.propId)
+      if (!prop) throw new Error('找不到道具')
+      const resolved = await collectImageRefEntries(propImageRefEntries(prop))
+      return {
+        source: (prop.sheetPrompt || '').trim(),
+        refIds: resolved.bindings.map((b) => b.id),
+        references: resolved.references,
+        aspectRatio: canvasNodeAspect(node, p.settings.aspectRatio),
+        writeBack: (c) => project.updateProp(prop.id, { sheetPrompt: c, sheetRefBindings: resolved.bindings })
+      }
+    }
+    if (t === 'sceneProps') {
+      const scn = (p.scenes ?? []).find((s) => s.id === node.data.sceneId)
+      if (!scn) throw new Error('找不到场景')
+      const resolved = await collectImageRefEntries(scenePropImageRefEntries(scn))
+      return {
+        source: (scn.propSheetPrompt || '').trim(),
+        refIds: resolved.bindings.map((b) => b.id),
+        references: resolved.references,
+        aspectRatio: canvasNodeAspect(node, p.settings.aspectRatio),
+        writeBack: (c) => project.updateScene(scn.id, { propSheetPrompt: c, propSheetRefBindings: resolved.bindings })
+      }
+    }
+    if (t === 'scene') {
+      const scn = (p.scenes ?? []).find((s) => s.id === node.data.sceneId)
+      if (!scn) throw new Error('找不到场景')
+      const resolved = await collectImageRefEntries(sceneImageRefEntries(scn))
+      return {
+        source: (scn.platePrompt || '').trim(),
+        refIds: resolved.bindings.map((b) => b.id),
+        references: resolved.references,
+        aspectRatio: canvasNodeAspect(node, p.settings.aspectRatio),
+        writeBack: (c) => project.updateScene(scn.id, { platePrompt: c, plateRefBindings: resolved.bindings })
+      }
+    }
+    if (t === 'shotBoard' || t === 'shotImage') {
+      const found = p.shots.find((s) => s.id === node.data.shotId)
+      if (!found) throw new Error('找不到镜头')
+      const rebound = boundSubjectIds(found, p.subjects ?? [])
+      if (rebound.length) {
+        project.updateShot(found.id, { subjectIds: rebound })
+      }
+      const shot = p.shots.find((s) => s.id === found.id) || { ...found, subjectIds: rebound }
+      const kind = t === 'shotBoard' ? 'board' : 'image'
+      const resolved = await collectImageRefEntries(shotImageRefEntries(shot, p, kind))
+      return {
+        source: (t === 'shotBoard' ? shot.boardPrompt || '' : shot.imagePrompt || '').trim(),
+        refIds: resolved.bindings.map((b) => b.id),
+        references: resolved.references,
+        aspectRatio: shotNodeAspect(p, shot.id, t),
+        writeBack: (c) => project.updateShot(shot.id, t === 'shotBoard'
+          ? { boardPrompt: c, boardRefBindings: resolved.bindings }
+          : { imagePrompt: c, imageRefBindings: resolved.bindings })
+      }
+    }
+    throw new Error('这个节点没有可优化的出图提示词')
+  }
+
+  const before = await read()
+  if (!before.source) throw new Error('请先写提示词')
+
+  let compiled: string
+  if (h3) {
+    compiled = await optimizeH3ImagePrompt({
+      source: before.source,
+      references: before.references,
+      aesthetic: p.script?.visualStyleOverride || p.script?.h3Aesthetic || p.script?.aesthetic,
+      aspectRatio: before.aspectRatio,
+      signal
+    })
+  } else {
+    const { optimizeNodePrompt } = await import('@/services/ai/promptCoach')
+    compiled = (await optimizeNodePrompt({
+      kind: 'image',
+      nodeLabel: node.data.label || '出图',
+      currentPrompt: before.source,
+      signal
+    })).prompt
+  }
+
+  const after = await read()
+  if (after.source !== before.source || JSON.stringify(after.refIds) !== JSON.stringify(before.refIds) ||
+      useSettingsStore().config.activeImageId !== activeId) {
+    throw new Error('优化期间提示词、参考图或出图接入已变更，请重新优化')
+  }
+  after.writeBack(compiled)
+  await project.save()
+  return compiled
+}
+
 export async function runCanvasNode(
   nodeId: string,
   onProgress?: RunProgress,
@@ -2916,6 +3275,17 @@ export async function runCanvasNode(
       !isPlayApproved(p)
     ) {
       throw new Error(PLAY_GATE_MSG)
+    }
+    // 末帧续拍链硬限制：上游视频没出片或还在生成时，后面这个续拍节点不能开跑。
+    if (node.data.tailContinuation) {
+      const sourceId = node.data.tailSourceNodeId
+      const sourceNode = sourceId ? p.canvas.nodes.find((n) => n.id === sourceId) : undefined
+      if (!sourceNode || !canvasNodeOutputAssetId(p, sourceNode)) {
+        throw new Error('上一个视频还没出片，请先生成前面的视频再续拍。')
+      }
+      if (isNodeRunning(sourceId!)) {
+        throw new Error('上一个视频还在生成中，请等它出片后再续拍。')
+      }
     }
     patchNode(project, nodeId, 'running')
     if (node.type === 'export' || node.type === 'final') {

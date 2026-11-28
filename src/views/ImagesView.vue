@@ -86,10 +86,10 @@ async function loadCastImages() {
 async function productRefBlobs(): Promise<Blob[]> {
   const blobs: Blob[] = []
   for (const id of projectRefIds.value) {
-    const b = await assets.getBlob(id)
+    const b = (await assets.getBlob(id)) || (await library.getBlob(id))
     if (b) blobs.push(b)
   }
-  return blobs.slice(0, 3)
+  return blobs.slice(0, 10)
 }
 
 async function loadImages() {
