@@ -929,7 +929,11 @@ async function generateShotWorkBatch(
   totalShotBudget?: number,
   targetDurationSec?: number,
   /** 本包各镜 duration 相加的上限（秒）。 */
-  durationCap?: number
+  durationCap?: number,
+  /** 分镜阶段的模型思考增量，透传给 UI 思考框。 */
+  onReasoning?: (chunk: string) => void,
+  /** 分镜阶段的模型正文增量（原始 JSON 流），仅供 UI 展示。 */
+  onContent?: (chunk: string) => void
 ): Promise<{ shots: Record<string, unknown>[]; model?: string }> {
   const limit = Math.max(
     1,
@@ -992,7 +996,9 @@ ${batch.nextHint ? `\n下一工作包开头（只用于留下末态，不要提�
       jsonMode: false,
       maxTokens: Math.max(8192, limit * 1300),
       signal: input.signal,
-      timeoutMs: retry ? FILM_SHOT_OUTLINE_TIMEOUT_MS : 3_600_000
+      timeoutMs: retry ? FILM_SHOT_OUTLINE_TIMEOUT_MS : 3_600_000,
+      onReasoning: onReasoning ? (chunk: string) => onReasoning(chunk) : undefined,
+      onContent: onContent ? (chunk: string) => onContent(chunk) : undefined
     })
   try {
     const response = await ask()
@@ -1393,7 +1399,9 @@ ${extras?.sceneSlice ? `\n本场剧本原文：\n${extras.sceneSlice}` : ''}
 /** 真实 LLM 调用 */
 async function realStoryboard(
   input: StoryboardInput,
-  onProgress?: (msg: string) => void
+  onProgress?: (msg: string) => void,
+  onReasoning?: (chunk: string) => void,
+  onContent?: (chunk: string) => void
 ): Promise<{
   result: StoryboardResult
   model: string
@@ -1487,7 +1495,9 @@ async function realStoryboard(
           jsonMode: true,
           maxTokens,
           signal: input.signal,
-          timeoutMs
+          timeoutMs,
+          onReasoning: onReasoning ? (chunk: string) => onReasoning(chunk) : undefined,
+          onContent: onContent ? (chunk: string) => onContent(chunk) : undefined
         })
       try {
         const response = await ask()
@@ -1758,7 +1768,9 @@ ${extractPlayForSceneStage(play)}`
             perBatchBudget(index),
             totalShotBudget || undefined,
             targetDurationSec || undefined,
-            perBatchSeconds(index)
+            perBatchSeconds(index),
+            onReasoning,
+            onContent
           )
           await landFinishedBatch(index, result)
         } catch (error) {
@@ -1794,7 +1806,9 @@ ${extractPlayForSceneStage(play)}`
           perBatchBudget(item.index),
           totalShotBudget || undefined,
           targetDurationSec || undefined,
-          perBatchSeconds(item.index)
+          perBatchSeconds(item.index),
+          onReasoning,
+          onContent
         )
         await landFinishedBatch(item.index, result)
         } catch (error) {
@@ -2894,7 +2908,9 @@ function clampShotDuration(
 export async function generateStoryboard(
   input: StoryboardInput,
   onProgress?: (msg: string) => void,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onReasoning?: (chunk: string) => void,
+  onContent?: (chunk: string) => void
 ): Promise<StoryboardRunResult> {
   const mode = getAIMode()
   const look = lookFromTexts(input.style, input.topic, input.content, input.keywords)
@@ -2917,7 +2933,7 @@ export async function generateStoryboard(
           : `正在按「${look.medium}」拆能拍的镜头...`
       )
     try {
-      const { result, model } = await realStoryboard(resolved, onProgress)
+      const { result, model } = await realStoryboard(resolved, onProgress, onReasoning, onContent)
       onProgress?.(
         input.mode === 'extract' && !result.shots.length
           ? '✓ 当前提炼阶段已完成并保存'

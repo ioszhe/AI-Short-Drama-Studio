@@ -136,7 +136,7 @@ async function doExport() {
           workingTimeline.map((c) => ({
             startTime: c.startTime,
             duration: c.duration,
-            text: shots.value.find((s) => s.id === c.shotId)?.voiceover ?? ''
+            text: (() => { const sh = shots.value.find((s) => s.id === c.shotId); return sh?.captionText ?? sh?.voiceover ?? '' })()
           }))
         ).filter((c) => c.text.trim())
       }
@@ -146,7 +146,7 @@ async function doExport() {
         workingTimeline.map((c) => ({
           startTime: c.startTime,
           duration: c.duration,
-          text: shots.value.find((s) => s.id === c.shotId)?.voiceover ?? ''
+          text: (() => { const sh = shots.value.find((s) => s.id === c.shotId); return sh?.captionText ?? sh?.voiceover ?? '' })()
         }))
       ).filter((c) => c.text.trim())
     })()

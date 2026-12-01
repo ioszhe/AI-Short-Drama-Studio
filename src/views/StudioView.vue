@@ -12,7 +12,8 @@ import '@vue-flow/controls/dist/style.css'
 import { useProjectStore, useAssetsStore, useToastStore } from '@/stores'
 import { rebuildCanvasGraph, NODE_W, pipelineNodeHeight, nextFreeformPosition, rescueStrandedFreeformNodes } from '@/services/canvas/layout'
 import { setCanvasReveal, setCanvasInspect, setCanvasSelect, setCanvasLinkMenu } from '@/services/canvas/canvasBridge'
-import { rebindShotScenes, optimizeShotVideoPrompt, optimizeFreeformVideoPrompt, optimizeFreeformImagePrompt, optimizeEntityImagePrompt } from '@/services/canvas/runner'
+import { rebindShotScenes, optimizeShotVideoPrompt, optimizeFreeformVideoPrompt, optimizeFreeformImagePrompt, optimizeEntityImagePrompt, runWorkbenchGenerate, workbenchFrameworkGap } from '@/services/canvas/runner'
+import { friendlyAiError, shouldToastAiError } from '@/services/ai/abort'
 import {
   appendCanvasReferenceSource,
   canvasNodeOutputAssetId,
@@ -62,6 +63,9 @@ const resizingAgent = ref(false)
 const rightOpen = ref(false)
 const optimizingAll = ref(false)
 const optimizeAllProgress = ref('')
+const generatingAll = ref(false)
+const generateAllProgress = ref('')
+const frameworkGap = computed(() => workbenchFrameworkGap())
 // 合并模式：不再区分自由画布与创作模式，只有这一种画布
 // （保留 img2video 只是老项目的历史字段，不再用于功能分叉）
 
@@ -155,6 +159,7 @@ const rawNodeTypes = {
   sceneProps: PipelineNode,
   shotBoard: PipelineNode,
   shotImage: PipelineNode,
+  shotFrames: PipelineNode,
   shotVideo: PipelineNode,
   audio: AudioNode,
   export: PipelineNode,
@@ -630,6 +635,27 @@ async function relayout() {
 const OPTIMIZABLE_IMAGE_NODE_TYPES: readonly string[] = [
   'imageGen', 'subject', 'prop', 'sceneProps', 'scene', 'shotBoard', 'shotImage'
 ]
+
+async function generateAllNow() {
+  if (generatingAll.value) return
+  const gap = frameworkGap.value
+  if (gap) {
+    toast.warn(gap)
+    return
+  }
+  generatingAll.value = true
+  try {
+    await runWorkbenchGenerate((msg) => {
+      generateAllProgress.value = msg
+    })
+    toast.success('全流程完成：成片已生成')
+  } catch (e) {
+    if (shouldToastAiError(e)) toast.error(friendlyAiError(e))
+  } finally {
+    generatingAll.value = false
+    generateAllProgress.value = ''
+  }
+}
 
 async function optimizeAllPrompts() {
   const p = project.current
@@ -1246,6 +1272,16 @@ function goClassic() {
         <span class="guide-mark">?</span>
       </button>
       <button
+        class="bulk-generate-btn"
+        type="button"
+        :disabled="generatingAll || Boolean(frameworkGap)"
+        :title="frameworkGap || '按组只补缺生成全部缺失图/视频，最后自动合成成片'"
+        @click="generateAllNow"
+      >
+        <CanvasToolbarIcon name="generate" :size="16" />
+        {{ generatingAll ? `生成中 ${generateAllProgress}` : '一键生成' }}
+      </button>
+      <button
         class="bulk-optimize-btn"
         type="button"
         :disabled="optimizingAll"
@@ -1656,6 +1692,26 @@ function goClassic() {
   color: #d5dbff;
 }
 .bulk-optimize-btn:disabled { opacity: .65; cursor: wait; }
+.bulk-generate-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--nb-success);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--nb-success) 12%, transparent);
+  color: var(--nb-success);
+  font-size: 11px;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.bulk-generate-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nb-success) 24%, transparent);
+}
+.bulk-generate-btn:disabled { opacity: .65; cursor: not-allowed; }
 .empty-hint {
   position: absolute;
   inset: 0;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useProjectStore, useToastStore, useAssetsStore } from '@/stores'
 import { generateStoryboard, storyboardToShots } from '@/services/ai'
@@ -11,6 +11,10 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import LoadingDots from '@/components/common/LoadingDots.vue'
 import Tag from '@/components/common/Tag.vue'
 import type { Shot } from '@/types'
+import { markdownToHtml } from '@/utils/markdown'
+
+/** 与 AgentChat 思考框同款的分段类型：reason=思考，content=输出流（正文原始流，只作展示） */
+type ThinkSeg = { kind: 'reason' | 'content'; text: string }
 
 const router = useRouter()
 const project = useProjectStore()
@@ -87,6 +91,37 @@ function hasDirectingNotes(s: Shot) {
   )
 }
 
+/** 提炼过程的模型思考流（人物/场景/分镜三阶段）：按到达顺序分段（同类续段、类型切换即新段），与 AgentChat 思考框同款 */
+const thinkSegs = ref<ThinkSeg[]>([])
+const thinkingOpen = ref(false)
+const thinkingBody = ref<HTMLElement | null>(null)
+
+function scrollThinkPanel() {
+  nextTick(() => {
+    const el = thinkingBody.value
+    if (el && thinkingOpen.value) el.scrollTop = el.scrollHeight
+  })
+}
+
+function appendThinking(chunk: string) {
+  appendThinkSeg('reason', chunk)
+}
+
+function appendContent(chunk: string) {
+  appendThinkSeg('content', chunk)
+}
+
+function appendThinkSeg(kind: ThinkSeg['kind'], chunk: string) {
+  if (!chunk) return
+  const segs = [...thinkSegs.value]
+  const last = segs[segs.length - 1]
+  if (last && last.kind === kind) segs[segs.length - 1] = { ...last, text: last.text + chunk }
+  else segs.push({ kind, text: chunk })
+  thinkSegs.value = segs
+  if (!thinkingOpen.value) thinkingOpen.value = true
+  scrollThinkPanel()
+}
+
 async function generate() {
   if (!project.current?.script) return
   if (shots.value.some((s) => s.imageAssetId || s.videoAssetId)) {
@@ -96,6 +131,8 @@ async function generate() {
     if (!ok) return
   }
   generating.value = true
+  thinkSegs.value = []
+  thinkingOpen.value = false
   try {
     const productImages: string[] = []
     for (const id of (project.current.script.referenceAssetIds ?? []).slice(0, 5)) {
@@ -122,7 +159,10 @@ async function generate() {
         targetDurationSec: project.current.script.targetDurationSec || undefined,
         productImages
       },
-      (msg) => toast.info(msg, 2000)
+      (msg) => toast.info(msg, 2000),
+      undefined,
+      appendThinking,
+      appendContent
     )
     const newShots = storyboardToShots(runResult.result)
     project.setShots(newShots)
@@ -234,6 +274,21 @@ function movementLabel(m: Shot['cameraMovement']): string {
         <GradientButton icon="→" @click="next">下一步：配图</GradientButton>
       </div>
     </header>
+
+    <!-- 模型思考过程（提炼时实时流式展示，思考/输出流按到达顺序分段，Markdown 渲染） -->
+    <section v-if="thinkSegs.length" class="think-panel">
+      <button class="think-head" type="button" @click="thinkingOpen = !thinkingOpen">
+        <span>🧠 模型思考过程</span>
+        <span class="think-arrow">{{ thinkingOpen ? '▾' : '▸' }}</span>
+      </button>
+      <div v-show="thinkingOpen" ref="thinkingBody" class="think-body">
+        <div v-for="(seg, si) in thinkSegs" :key="si" class="think-seg" :class="seg.kind">
+          <span class="think-seg-tag">{{ seg.kind === 'reason' ? '思考' : '输出流' }}</span>
+          <!-- 思考段与输出流都走 Markdown（markdownToHtml 已转义，```json 围栏渲染为代码块） -->
+          <div class="think-md" v-html="markdownToHtml(seg.text)" />
+        </div>
+      </div>
+    </section>
 
     <!-- 项目级制作计划（风格锚点） -->
     <GlassCard
@@ -945,5 +1000,111 @@ function movementLabel(m: Shot['cameraMovement']): string {
 }
 .shot-extra .shot-field {
   flex: 1;
+}
+
+/* 思考过程面板 */
+.think-panel {
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface, var(--color-bg-2));
+  overflow: hidden;
+}
+.think-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background: transparent;
+  border: none;
+  color: var(--color-text-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+.think-head:hover {
+  color: var(--color-text);
+}
+.think-arrow {
+  opacity: 0.7;
+}
+.think-body {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 0 14px 12px;
+  word-break: break-word;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-text-2);
+  border-left: 3px solid var(--color-border);
+  margin-left: 14px;
+}
+/* 思考框分段：思考段与输出流段按到达顺序排列，各自走 Markdown 渲染 */
+.think-seg {
+  margin-top: 10px;
+}
+.think-seg:first-child {
+  margin-top: 4px;
+}
+.think-seg.content .think-md {
+  color: var(--color-text);
+}
+.think-seg-tag {
+  display: inline-block;
+  margin-bottom: 2px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--color-border);
+  color: var(--color-text-2);
+  font-size: 10px;
+  line-height: 16px;
+  opacity: 0.85;
+  user-select: none;
+}
+.think-md {
+  margin-top: 2px;
+}
+.think-md :deep(p) {
+  margin: 4px 0;
+}
+.think-md :deep(h1),
+.think-md :deep(h2),
+.think-md :deep(h3) {
+  margin: 6px 0 4px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--color-text);
+}
+.think-md :deep(ul),
+.think-md :deep(ol) {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.think-md :deep(code) {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--color-border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.think-md :deep(pre) {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--color-border);
+  overflow-x: auto;
+}
+.think-md :deep(pre code) {
+  padding: 0;
+  background: none;
+  white-space: pre;
+}
+.think-md :deep(hr) {
+  margin: 6px 0;
+  border: none;
+  border-top: 1px solid var(--color-border);
+}
+.think-md :deep(strong) {
+  color: var(--color-text);
 }
 </style>
