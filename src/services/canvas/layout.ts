@@ -359,6 +359,8 @@ export function rebuildCanvasGraph(project: Project, preservePositions = true): 
   function attach(groupId: string, node: CanvasNode) {
     if (!nodes.some((item) => item.id === groupId)) return
     const old = prevAny.get(node.id)
+    // 重建画布时 data 是重新构造的，必须把用户「删图待补缺」标记带回来，否则重排后标记丢失。
+    if (old?.data.pendingRegen) node.data = { ...node.data, pendingRegen: true }
     const sameParent = old?.parentGroupId === groupId
     if (
       keepPositions &&

@@ -433,7 +433,19 @@ export function imageRefSlots(shot: Shot, project: Project): ShotRefSlot[] {
     slots.push({ id, label, locked })
   }
   push(videoRequiresStoryboard(project) ? shot.boardAssetId : undefined, '故事看板', true)
-  for (const sub of subjectsForShot(shot, project)) {
+  const subjects = project.subjects ?? []
+  const bound = boundSubjectIds(shot, subjects)
+  const speakerLabel = (shot.voiceover || '').match(/^([^：:\n]{1,12})[：:]/)?.[1]?.trim()
+  const speaker = speakerLabel ? matchSubject(speakerLabel, subjects) : undefined
+  const wanted = uniqueIds([...(speaker ? [speaker.id] : []), ...bound])
+  const roster = wanted
+    .map((id) => subjects.find((s) => s.id === id))
+    .filter((s): s is NonNullable<typeof s> => Boolean(s?.designSheetAssetId))
+  // remake 出图只提交第一个角色四视图（与 packShotRefs 的 charOne 分支逐字对齐）：
+  // 多角色四视图会互相干扰身份锁定，且提示词 <Picture N> 只按这一张编号。
+  // 这里若显示所有角色，UI 会比实际提交多一张、造成"提示词漏引用/错位"的错觉。
+  const cast = project.pipelineMode === 'remake' ? roster.slice(0, 1) : roster
+  for (const sub of cast) {
     push(sub.designSheetAssetId, `四视图·${sub.name}`, true)
   }
   const scene = sceneAssetForShot(shot, project)

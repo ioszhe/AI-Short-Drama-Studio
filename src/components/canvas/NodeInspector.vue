@@ -154,6 +154,8 @@ const currentAssetId = computed(() => {
 })
 
 const hasAsset = computed(() => Boolean(currentAssetId.value))
+/** 节点被标记「删图待补缺」：旧图还在（assetId 不动），只等补缺重生成。 */
+const pendingRegen = computed(() => Boolean(props.node?.data.pendingRegen))
 const waitingReview = computed(() => needsPlayReview(project.current))
 const gateBlocked = computed(() => {
   const t = props.node?.type
@@ -589,6 +591,19 @@ async function downloadFinal() {
   a.download = `${project.current?.name ?? 'final'}.mp4`
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/** 详情面板：标记当前节点产物待补缺重生成（assetId 保留，参考图顺序不变）。 */
+async function markPendingRegenInspector() {
+  if (!props.node || running.value || !hasAsset.value) return
+  project.patchCanvasNode(props.node.id, { pendingRegen: true })
+  await project.save()
+  toast.success('已标记删除，点分组「补缺」即可重新生成（参考顺序不变）')
+}
+
+function unmarkPendingRegenInspector() {
+  if (!props.node) return
+  project.patchCanvasNode(props.node.id, { pendingRegen: false })
 }
 
 async function run() {
@@ -1351,6 +1366,15 @@ async function optimizeVideoPrompt() {
         @click="run"
       >
         {{ gateBlocked ? '请先验收剧本' : actionLabel }}
+      </GradientButton>
+      <GradientButton
+        v-if="hasAsset && node.type !== 'script' && node.type !== 'export' && node.type !== 'final'"
+        block
+        :type="pendingRegen ? 'secondary' : 'danger'"
+        :disabled="running"
+        @click="pendingRegen ? unmarkPendingRegenInspector() : markPendingRegenInspector()"
+      >
+        {{ pendingRegen ? '取消待重生成标记（继续用这张）' : '删除此图 · 待补缺重生成（顺序不变）' }}
       </GradientButton>
       <GradientButton
         v-if="node.type === 'final' && hasAsset"

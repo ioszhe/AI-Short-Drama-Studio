@@ -86,6 +86,11 @@ export interface Shot {
   audioDescription: string
   /** 口播文案 / 字幕文本（中文） */
   voiceover: string
+  /**
+   * 烧进画面的字幕文本。不填就用 voiceover。
+   * voiceover 需要带「名字：」标签绑定音色时，用这个字段去掉标签再上字幕。
+   */
+  captionText?: string
   /** H3 内生对白/画外音、后期 TTS，或完全无口播 */
   audioMode?: ShotAudioMode
   /** H3 说话人音色与表达方式，例如“年轻女声 / 温柔自然” */
@@ -503,6 +508,7 @@ export interface Scene {
   anchors?: string
   /** 时辰与光源 */
   lighting?: string
+  /** H3 视频提示词用的英文场景事实（Scene / light 行取这里，缺省则从上面字段抽英文） */
   /** 当前场景中真正影响剧情或被人物使用的少量关键道具，分号分隔 */
   props?: string
   /** 场景四宫格锚点图 */

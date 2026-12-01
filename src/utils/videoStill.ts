@@ -16,6 +16,11 @@ export function shotVideoNode(project: Project | null | undefined, shotId: strin
   return project?.canvas?.nodes.find((n) => n.type === 'shotVideo' && n.data.shotId === shotId)
 }
 
+/** 节点被用户标了「删掉产物、待补缺重生成」——判缺时当成缺，但 assetId 保留、参考槽位不变。 */
+function nodePendingRegen(project: Project | null | undefined, nodeId: string): boolean {
+  return Boolean(project?.canvas?.nodes.find((n) => n.id === nodeId)?.data.pendingRegen)
+}
+
 export function stillModeForShot(shot: Shot, project: Project): VideoStillMode {
   return stillModeFromNode(shotVideoNode(project, shot.id))
 }
@@ -38,14 +43,16 @@ export function stillTypeForMode(mode: VideoStillMode): 'shotBoard' | 'shotImage
 export function shotsMissingKeyframe(project: Project): Shot[] {
   return (project.shots ?? []).filter(
     (shot) =>
-      !shotUsesFrames(shot, project) && stillModeForShot(shot, project) === 'keyframe' && !shot.imageAssetId
+      !shotUsesFrames(shot, project) && stillModeForShot(shot, project) === 'keyframe' &&
+      (!shot.imageAssetId || nodePendingRegen(project, `shotImage:${shot.id}`))
   )
 }
 
 export function shotsMissingStoryboard(project: Project): Shot[] {
   return (project.shots ?? []).filter(
     (shot) =>
-      !shotUsesFrames(shot, project) && stillModeForShot(shot, project) === 'storyboard' && !shot.boardAssetId
+      !shotUsesFrames(shot, project) && stillModeForShot(shot, project) === 'storyboard' &&
+      (!shot.boardAssetId || nodePendingRegen(project, `shotBoard:${shot.id}`))
   )
 }
 
@@ -70,7 +77,8 @@ export function needsShotFrames(project: Project | null | undefined): boolean {
 export function shotsMissingFrames(project: Project | null | undefined): Shot[] {
   if (!project) return []
   return (project.shots ?? []).filter(
-    (shot) => shotUsesFrames(shot, project) && (!shot.firstFrameAssetId || !shot.lastFrameAssetId)
+    (shot) => shotUsesFrames(shot, project) &&
+      (!shot.firstFrameAssetId || !shot.lastFrameAssetId || nodePendingRegen(project, `shotFrames:${shot.id}`))
   )
 }
 

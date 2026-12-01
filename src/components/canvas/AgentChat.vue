@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { runAgentTurn, type AgentEvent, type AgentMessage } from '@/services/canvas/agent'
+import { markdownToHtml } from '@/utils/markdown'
 import { runContinuousTurn } from '@/services/continuous/capture'
 import { editSelectedCanvasText, isDirectNodeShortcut, isSelectedTextEdit, runSelectedNodeShortcut } from '@/services/canvas/selectedText'
 import { rebuildCanvasGraph } from '@/services/canvas/layout'
@@ -41,8 +42,11 @@ const props = withDefaults(
 
 type StepStatus = TraceStatus
 
+/** 思考框分段：reason=模型思考流（Markdown 渲染），content=正文原始流（提炼 JSON，等宽展示） */
+type ThinkSeg = { kind: 'reason' | 'content'; text: string }
+
 type FeedItem =
-  | { id: string; type: 'msg'; role: 'user' | 'assistant'; content: string }
+  | { id: string; type: 'msg'; role: 'user' | 'assistant'; content: string; think?: ThinkSeg[] }
   | { id: string; type: 'run'; rows: TraceRow[] }
 
 const WELCOME =
@@ -67,7 +71,89 @@ const chips = ref<{ label: string; text: string }[]>([
   { label: '看看进度', text: '现在画布什么情况' }
 ])
 const box = ref<HTMLElement | null>(null)
+/** 流式期间是否跟随滚底：用户手动往上翻（离底 >60px）就停止跟随，滚回底部自动恢复 */
+const followBottom = ref(true)
+
+function onBoxScroll() {
+  const b = box.value
+  if (!b) return
+  followBottom.value = b.scrollTop + b.clientHeight >= b.scrollHeight - 60
+}
 const autonomy = ref<AgentAutonomy>('gated')
+
+/** 流式回复：当前正在增长的助手气泡 id */
+let streamingMsgId: string | null = null
+let streamScrollPending = false
+
+function appendStreamDelta(chunk: string) {
+  if (!chunk) return
+  if (!streamingMsgId) {
+    streamingMsgId = `a-stream-${Date.now()}`
+    feed.value.push({ id: streamingMsgId, type: 'msg', role: 'assistant', content: chunk })
+  } else {
+    const i = feed.value.findIndex((item) => item.id === streamingMsgId)
+    if (i >= 0 && feed.value[i].type === 'msg') {
+      const row = feed.value[i]
+      if (row.type === 'msg') feed.value[i] = { ...row, content: row.content + chunk }
+    }
+  }
+  if (!streamScrollPending) {
+    streamScrollPending = true
+    requestAnimationFrame(() => {
+      streamScrollPending = false
+      box.value?.scrollTo({ top: box.value.scrollHeight })
+    })
+  }
+}
+
+/** 收尾：用最终文本覆盖流式气泡（没有流式气泡则照旧新开一条） */
+function settleStreamedMsg(content: string) {
+  const i = streamingMsgId ? feed.value.findIndex((item) => item.id === streamingMsgId) : -1
+  if (i >= 0 && feed.value[i].type === 'msg') {
+    const row = feed.value[i]
+    // 正文 settle 后气泡里已有完整回复，思考框里的正文原始流展示随之清掉（思考段保留）
+    if (row.type === 'msg') {
+      const think = row.think?.filter((s) => s.kind === 'reason')
+      feed.value[i] = { ...row, content, think: think?.length ? think : undefined }
+    }
+  } else {
+    feed.value.push({ id: `a-${Date.now()}`, type: 'msg', role: 'assistant', content })
+  }
+  streamingMsgId = null
+}
+
+/** 流式思考/正文原始流：按到达顺序分段（同类续段，类型切换即新段），正文流只作展示、settle 时清掉、不进持久化 */
+function appendThinkSeg(kind: ThinkSeg['kind'], chunk: string) {
+  if (!chunk) return
+  if (!streamingMsgId) {
+    streamingMsgId = `a-stream-${Date.now()}`
+    feed.value.push({ id: streamingMsgId, type: 'msg', role: 'assistant', content: '', think: [{ kind, text: chunk }] })
+    void scrollThinkBody()
+    return
+  }
+  const i = feed.value.findIndex((item) => item.id === streamingMsgId)
+  if (i >= 0 && feed.value[i].type === 'msg') {
+    const row = feed.value[i]
+    if (row.type === 'msg') {
+      const think = [...(row.think ?? [])]
+      const last = think[think.length - 1]
+      if (last && last.kind === kind) think[think.length - 1] = { ...last, text: last.text + chunk }
+      else think.push({ kind, text: chunk })
+      feed.value[i] = { ...row, think }
+    }
+    void scrollThinkBody()
+  }
+}
+
+/** 流式思考框展开时把内部滚动条跟到最新内容；用户往上翻（离底部>40px）后停止跟随，滚回底部自动恢复 */
+async function scrollThinkBody() {
+  await nextTick()
+  const d = box.value?.querySelector<HTMLDetailsElement>('details.msg-think[data-stream]')
+  if (!d || !d.open) return
+  const body = d.querySelector<HTMLElement>('.msg-think-body')
+  if (!body) return
+  if (body.scrollTop + body.clientHeight >= body.scrollHeight - 40) body.scrollTop = body.scrollHeight
+}
 const canvasLive = ref(false)
 const canvasTrace = ref<TraceRow[]>([])
 const project = useProjectStore()
@@ -200,6 +286,7 @@ function placeComposerPanels() {
   placePrefPanel()
   placeSkillPanel()
   placeModelPanel()
+  placeEffortPanel()
 }
 
 function togglePrefPanel() {
@@ -263,6 +350,22 @@ const modelBtn = ref<HTMLElement | null>(null)
 const modelPanel = ref<HTMLElement | null>(null)
 const modelStyle = ref<Record<string, string>>({})
 
+/* 思考等级：与模型同面板选择。默认=不传（模型自己决定），Off=关闭思考，Low/High/Max 发 reasoning_effort */
+const EFFORT_OPTIONS = [
+  { v: 'default', label: '默认' },
+  { v: 'off', label: 'Off' },
+  { v: 'low', label: 'Low' },
+  { v: 'high', label: 'High' },
+  { v: 'max', label: 'Max' }
+] as const
+const reasoningEffort = computed({
+  get: () => settings.config.llm.reasoningEffort || 'default',
+  set(v: 'default' | 'off' | 'low' | 'high' | 'max') {
+    settings.patchLlm({ reasoningEffort: v })
+    void settings.flush()
+  }
+})
+
 function placeModelPanel() {
   const style = placeAnchoredPanel(modelBtn.value, 320)
   if (style) modelStyle.value = style
@@ -284,6 +387,33 @@ function toggleModelPanel() {
 
 function closeModelPanel() {
   modelOpen.value = false
+}
+
+/* 思考等级：模型选择旁的独立弹出面板 */
+const effortOpen = ref(false)
+const effortBtn = ref<HTMLElement | null>(null)
+const effortPanel = ref<HTMLElement | null>(null)
+const effortStyle = ref<Record<string, string>>({})
+const activeEffortLabel = computed(() => EFFORT_OPTIONS.find((o) => o.v === reasoningEffort.value)?.label || '默认')
+
+function placeEffortPanel() {
+  const style = placeAnchoredPanel(effortBtn.value, 240)
+  if (style) effortStyle.value = style
+}
+
+function toggleEffortPanel() {
+  effortOpen.value = !effortOpen.value
+  if (effortOpen.value) {
+    prefOpen.value = false
+    skillOpen.value = false
+    modelOpen.value = false
+    effortStyle.value = {}
+    nextTick(placeEffortPanel)
+  }
+}
+
+function closeEffortPanel() {
+  effortOpen.value = false
 }
 
 function pickStorySkill(id: string) {
@@ -514,6 +644,11 @@ function loadFeedFromProject() {
 
 onMounted(() => {
   loadFeedFromProject()
+  // 打开聊天面板时直接落在最底部（不用平滑动画，避免长记录滚动半天）
+  void nextTick().then(() => {
+    const b = box.value
+    if (b) b.scrollTo({ top: b.scrollHeight })
+  })
   window.addEventListener('pointerdown', onDocPointer, true)
   window.addEventListener('resize', placeComposerPanels)
   window.addEventListener('scroll', placeComposerPanels, true)
@@ -526,6 +661,10 @@ watch(
   () => project.current?.id,
   () => {
     loadFeedFromProject()
+    void nextTick().then(() => {
+      const b = box.value
+      if (b) b.scrollTo({ top: b.scrollHeight })
+    })
   }
 )
 
@@ -542,6 +681,7 @@ function onGlobalKey(ev: KeyboardEvent) {
   if (prefOpen.value) closePrefPanel()
   if (skillOpen.value) closeSkillPanel()
   if (modelOpen.value) closeModelPanel()
+  if (effortOpen.value) closeEffortPanel()
 }
 
 function onDocPointer(ev: PointerEvent) {
@@ -549,12 +689,15 @@ function onDocPointer(ev: PointerEvent) {
   const inPref = !!el && (!!el.closest('.pref-pop') || !!prefPanel.value?.contains(el))
   const inSkill = !!el && (!!el.closest('.skill-pop') || !!skillPanel.value?.contains(el))
   const inModel = !!el && (!!el.closest('.model-pop') || !!modelPanel.value?.contains(el))
+  const inEffort = !!el && (!!el.closest('.effort-pop') || !!effortPanel.value?.contains(el))
   if (!el?.closest('.bar-pop') && !inPref) closePrefPanel()
   if (!el?.closest('.bar-pop') && !inSkill) closeSkillPanel()
   if (!el?.closest('.bar-pop') && !inModel) closeModelPanel()
+  if (!el?.closest('.bar-pop') && !inEffort) closeEffortPanel()
 }
 
 async function scrollToEnd() {
+  if (!followBottom.value) return
   await nextTick()
   box.value?.scrollTo({ top: box.value.scrollHeight, behavior: 'smooth' })
 }
@@ -587,6 +730,22 @@ function syncPlanSteps(stepKey: string, status: StepStatus) {
 }
 
 function onProgress(ev: AgentEvent) {
+  if (ev.kind === 'say') {
+    thinking.value = false
+    appendStreamDelta(ev.label)
+    void scrollToEnd()
+    return
+  }
+  if (ev.kind === 'content') {
+    appendThinkSeg('content', ev.label)
+    void scrollToEnd()
+    return
+  }
+  if (ev.kind === 'reason') {
+    appendThinkSeg('reason', ev.label)
+    void scrollToEnd()
+    return
+  }
   log.value = ev.label
   if (ev.kind === 'intent') {
     trace.value = [
@@ -744,7 +903,7 @@ async function sendText(text: string) {
     if (trace.value.length) {
       feed.value.push({ id: `run-${Date.now()}`, type: 'run', rows: trace.value.map((row) => ({ ...row, plan: row.plan ? { ...row.plan, steps: row.plan.steps.map((s) => ({ ...s })) } : undefined })) })
     }
-    feed.value.push({ id: `a-${Date.now()}`, type: 'msg', role: 'assistant', content: result.reply })
+    settleStreamedMsg(result.reply)
     await appendAgentMessage('assistant', result.reply)
     chips.value = result.chips
   } catch (e: any) {
@@ -754,7 +913,7 @@ async function sendText(text: string) {
     const content = cancelled
       ? '已停止。已完成的产物会保留，未开始的步骤不会继续。'
       : '失败：' + friendlyAiError(e)
-    feed.value.push({ id: `a-${Date.now()}`, type: 'msg', role: 'assistant', content })
+    settleStreamedMsg(content)
     await appendAgentMessage('assistant', content)
   } finally {
     busy.value = false
@@ -763,6 +922,7 @@ async function sendText(text: string) {
     controller = null
     continuousTurn.value = false
     stopQueued.value = false
+    streamingMsgId = null
     await scrollToEnd()
   }
 }
@@ -819,6 +979,12 @@ function startEdit(item: Extract<FeedItem, { type: 'msg' }>) {
   // 带附件的消息展示时附了 📎 行，编辑时去掉，回到原始提问文本
   editingText.value = item.content.replace(/\n+📎 [^\n]*$/, '')
   editingId.value = item.id
+  // 进入编辑态后，消息（含底部取消/重发按钮条）可能落在滚动区外：滚到可见；本来可见时 scrollIntoView 不会动
+  void nextTick(() => {
+    box.value
+      ?.querySelector<HTMLElement>(`.msg[data-msg-id="${CSS.escape(item.id)}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  })
 }
 
 function cancelEdit() {
@@ -873,9 +1039,9 @@ function visibleRows(rows: TraceRow[]) {
       </div>
     </section>
 
-    <div ref="box" class="msgs">
+    <div ref="box" class="msgs" @scroll.passive="onBoxScroll">
       <template v-for="item in feed" :key="item.id">
-        <div v-if="item.type === 'msg'" class="msg" :class="item.role">
+        <div v-if="item.type === 'msg'" class="msg" :class="item.role" :data-msg-id="item.id">
           <div class="bubble">
             <template v-if="editingId === item.id">
               <textarea
@@ -899,6 +1065,16 @@ function visibleRows(rows: TraceRow[]) {
               </div>
             </template>
             <template v-else>
+              <details v-if="item.think?.length" class="msg-think" :data-stream="item.id === streamingMsgId ? '1' : undefined">
+                <summary>思考过程</summary>
+                <div class="msg-think-body">
+                  <div v-for="(seg, si) in item.think" :key="si" class="think-seg" :class="seg.kind">
+                    <span class="think-seg-tag">{{ seg.kind === 'reason' ? '思考' : '输出流' }}</span>
+                    <!-- 思考段与输出流都走 Markdown（markdownToHtml 已转义，```json 围栏渲染为代码块） -->
+                    <div class="think-md" v-html="markdownToHtml(seg.text)" />
+                  </div>
+                </div>
+              </details>
               <AgentRichText :content="item.content" />
               <button
                 v-if="item.role === 'assistant'"
@@ -1162,6 +1338,45 @@ function visibleRows(rows: TraceRow[]) {
                   </span>
                 </label>
                 <p v-if="!llmChoiceOptions.length" class="pref-hint">还没有可用的模型，先去「设置 → 语言模型」添加。</p>
+              </div>
+            </Teleport>
+          </div>
+          <div class="bar-pop effort-pop">
+            <button
+              ref="effortBtn"
+              type="button"
+              class="bar-btn pref-btn effort-btn"
+              :class="{ on: effortOpen || reasoningEffort !== 'default' }"
+              :disabled="busy"
+              :title="`思考等级：${activeEffortLabel}（Off=关闭思考，Low/High/Max 发 reasoning_effort）`"
+              @click.stop="toggleEffortPanel"
+            >
+              <svg viewBox="0 0 24 24" class="pref-icon" aria-hidden="true">
+                <path d="M9 21h6M10 17h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.3 2.2h4.6c.2-.9.6-1.6 1.3-2.2A6 6 0 0 0 12 3Z" />
+              </svg>
+              <span class="model-btn-label">思考:{{ activeEffortLabel }}</span>
+              <i />
+            </button>
+            <Teleport to="body">
+              <div
+                v-if="effortOpen"
+                ref="effortPanel"
+                class="pref-panel effort-panel floating"
+                :style="effortStyle"
+                @click.stop
+              >
+                <p class="model-panel-head">思考等级<span>Off=关闭思考；Low/High/Max 发 reasoning_effort 给网关</span></p>
+                <div class="effort-opts">
+                  <button
+                    v-for="o in EFFORT_OPTIONS"
+                    :key="o.v"
+                    type="button"
+                    class="effort-opt"
+                    :class="{ on: reasoningEffort === o.v }"
+                    :title="o.v === 'default' ? '不传 reasoning_effort，模型自己决定' : o.v === 'off' ? '关闭思考（请求里带 enable_thinking:false）' : `请求里发 reasoning_effort: ${o.v}`"
+                    @click="reasoningEffort = o.v"
+                  >{{ o.label }}</button>
+                </div>
               </div>
             </Teleport>
           </div>
@@ -1451,6 +1666,92 @@ function visibleRows(rows: TraceRow[]) {
   flex: 1;
   background: var(--nb-bg-2);
   border: 1px solid var(--nb-line-2);
+}
+.msg-think {
+  margin-bottom: 6px;
+  border-left: 2px solid var(--nb-line-2);
+  padding-left: 8px;
+  font-size: 12px;
+  color: var(--nb-text-2, #8a8a99);
+}
+.msg-think summary {
+  cursor: pointer;
+  user-select: none;
+  opacity: 0.75;
+}
+.msg-think-body {
+  margin-top: 4px;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+  opacity: 0.85;
+}
+/* 思考框分段：思考段（Markdown）与正文原始流段（等宽 JSON）按到达顺序排列 */
+.think-seg {
+  margin-top: 8px;
+}
+.think-seg:first-child {
+  margin-top: 0;
+}
+.think-seg-tag {
+  display: inline-block;
+  margin-bottom: 2px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--nb-bg-4);
+  font-size: 10px;
+  line-height: 16px;
+  opacity: 0.75;
+  user-select: none;
+}
+.think-seg.content .think-seg-tag {
+  color: var(--nb-t1);
+}
+.think-md {
+  margin-top: 2px;
+}
+.think-md :deep(p) {
+  margin: 4px 0;
+}
+.think-md :deep(h1),
+.think-md :deep(h2),
+.think-md :deep(h3) {
+  margin: 6px 0 4px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--nb-t1);
+}
+.think-md :deep(ul),
+.think-md :deep(ol) {
+  margin: 4px 0;
+  padding-left: 18px;
+}
+.think-md :deep(code) {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--nb-bg-4);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.think-md :deep(pre) {
+  margin: 4px 0;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: var(--nb-bg-4);
+  overflow-x: auto;
+}
+.think-md :deep(pre code) {
+  padding: 0;
+  background: none;
+  white-space: pre;
+}
+.think-md :deep(hr) {
+  margin: 6px 0;
+  border: none;
+  border-top: 1px solid var(--nb-line-2);
+}
+.think-md :deep(strong) {
+  color: var(--nb-t1);
 }
 .bubble-copy,
 .bubble-del,
@@ -1850,6 +2151,53 @@ textarea::placeholder {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.effort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 7px 8px;
+  border-top: 1px solid var(--nb-line-1);
+}
+.effort-label {
+  color: var(--color-text-3);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.effort-opts {
+  display: flex;
+  gap: 4px;
+}
+.effort-panel .effort-opts {
+  flex-wrap: wrap;
+  padding: 0 10px 10px;
+}
+.effort-panel .effort-opt {
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.effort-btn.on .model-btn-label {
+  color: var(--nb-accent-text);
+}
+.effort-opt {
+  padding: 3px 9px;
+  border: 1px solid var(--nb-line-2);
+  border-radius: 999px;
+  background: var(--nb-bg-3);
+  color: var(--nb-t2);
+  font-size: 11px;
+  cursor: pointer;
+}
+.effort-opt:hover {
+  background: var(--color-fill-hover);
+}
+.effort-opt.on {
+  border-color: var(--nb-line-accent);
+  background: var(--nb-accent-soft);
+  color: var(--nb-accent-text);
+  font-weight: 600;
 }
 .skill-panel {
   width: 560px;

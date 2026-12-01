@@ -91,6 +91,10 @@ export interface AgentToolAction {
 export interface ToolExecutionContext {
   signal?: AbortSignal
   onLog: (message: string) => void
+  /** 模型思考增量（提炼/写剧本等长思考步骤），上层转成 agent 思考流事件 */
+  onReasoning?: (chunk: string) => void
+  /** 模型正文增量（提炼阶段的原始 JSON 流），仅供 UI 展示 */
+  onContent?: (chunk: string) => void
 }
 
 export interface ToolEstimate {
@@ -609,7 +613,7 @@ const definitions: ToolDefinition[] = [
       if (!start) {
         throw new Error('人物、场景和分镜都已提炼。要改某一组，请在对应分组上点「重新提取」，或说明要重新提取人物、场景还是分镜。')
       }
-      await runExtractStoryboard(ctx.onLog, ctx.signal, undefined, start)
+      await runExtractStoryboard(ctx.onLog, ctx.signal, undefined, start, ctx.onReasoning, ctx.onContent)
       revealCanvas(
         start === 'subjects' ? 'group-subjects' : start === 'scenes' ? 'group-scenes' : 'group-shots'
       )

@@ -3,10 +3,11 @@
  * 规划、追问和失败恢复都走 OpenAI 兼容的 chat/completions 工具调用。
  * 工具只负责把动作交回来，真正改画布仍由 toolRegistry 执行。
  */
-import { generateText, tool, type ModelMessage } from 'ai'
+import { streamText, tool, type ModelMessage } from 'ai'
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { z } from 'zod'
 import { desktop, isDesktop } from '@/services/desktop'
+import { resolveProxyUrl } from '../../../shared/proxyMap'
 import { getLlmConfig } from '@/services/ai/runtime'
 import { finalAnswerText } from '@/services/ai/finalAnswer'
 import { canvasVisionReady } from './agentMedia'
@@ -108,22 +109,60 @@ function studioChatModel() {
   if (!baseUrl || !apiKey || !model) {
     throw new Error('还没配语言模型的地址、密钥或模型名，请到设置里补上')
   }
+  // AI SDK 内部用 new URL(baseURL + path) 构造请求，相对 baseURL 会抛 Invalid URL。
+  // 桌面端直接解析成真实绝对地址（与主进程共用 shared/proxyMap 同一份映射）；
+  // web 端补 location.origin 走同源 vite 代理。
+  const raw = baseUrl.replace(/\/+$/, '')
+  const baseURL = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(raw)
+    ? raw
+    : isDesktop()
+      ? resolveProxyUrl(raw)
+      : `${location.origin}${raw}`
   const provider = createOpenAICompatible({
     name: 'studio',
-    baseURL: baseUrl.replace(/\/+$/, ''),
+    baseURL,
     apiKey,
     fetch: studioLlmFetch
   })
   return provider.chatModel(model)
 }
 
+/** 设置里选了思考等级（low/high/max）时，作为 reasoning_effort 发给 OpenAI 兼容网关；default/off 不传档位。 */
+function reasoningEffortOptions(): { providerOptions?: Record<string, { reasoningEffort: string }> } {
+  const { reasoningEffort } = getLlmConfig()
+  return reasoningEffort === 'low' || reasoningEffort === 'high' || reasoningEffort === 'max'
+    ? { providerOptions: { openaiCompatible: { reasoningEffort } } }
+    : {}
+}
+
+/** Off（关闭思考）：给请求体注入 chat_template_kwargs.enable_thinking=false（vLLM + Qwen3 系模板的标准关法）。 */
+function applyThinkingGate(body: string): string {
+  if (getLlmConfig().reasoningEffort !== 'off') return body
+  try {
+    const obj = JSON.parse(body) as Record<string, unknown> | null
+    if (obj && Array.isArray(obj.messages)) {
+      obj.chat_template_kwargs = { ...(obj.chat_template_kwargs as object | undefined), enable_thinking: false }
+      return JSON.stringify(obj)
+    }
+  } catch {}
+  return body
+}
+
 async function studioLlmFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  if (!isDesktop() || typeof desktop().llmFetch !== 'function') {
-    return fetch(input, init)
-  }
   const request = new Request(input, init)
   if (request.signal.aborted) throw new DOMException('任务已取消', 'AbortError')
-  const body = request.method === 'GET' ? '' : await request.text()
+  const body = request.method === 'GET' ? '' : applyThinkingGate(await request.text())
+  if (!isDesktop() || typeof desktop().llmFetch !== 'function') {
+    // Web 直连：Off 档注入后的 body 也要发出去，原样透传会丢掉 chat_template_kwargs
+    return fetch(
+      new Request(request.url, {
+        method: request.method,
+        headers: request.headers,
+        body: body || undefined,
+        signal: request.signal
+      })
+    )
+  }
   const res = await desktop().llmFetch({
     url: request.url,
     authorization: request.headers.get('authorization') || '',
@@ -152,6 +191,76 @@ function jsonPlan(textValue: string): { say: string; actions: Record<string, unk
   }
 }
 
+const THINK_TAG_OPEN = /<(think|thinking|reasoning|analysis)\b[^>]*>/i
+
+/**
+ * 流式切分正文与思考内容：模型常把推理过程包在 <think>…</think> 里混进正文
+ * （语义与 finalAnswerText 的剥离规则一致，未闭合的标签视为全思考）。
+ * 分块到达时可能把标签切成几段，用缓冲 + 回吐处理边界。
+ */
+export function createThinkSplitter(
+  onAnswer: (chunk: string) => void,
+  onReasoning?: (chunk: string) => void
+) {
+  let buf = ''
+  let inTag: string | null = null
+  const emitAnswer = (chunk: string) => { if (chunk) onAnswer(chunk) }
+  const emitReasoning = (chunk: string) => { if (chunk) onReasoning?.(chunk) }
+
+  function feed(chunk: string) {
+    buf += chunk
+    for (;;) {
+      if (inTag) {
+        const close = buf.indexOf(`</${inTag}`)
+        if (close >= 0) {
+          const end = buf.indexOf('>', close)
+          if (end < 0) break // 闭合标签只到了一半，等下一个分块
+          emitReasoning(buf.slice(0, close))
+          buf = buf.slice(end + 1)
+          inTag = null
+          continue
+        }
+        // 可能是半个 </thi…，先扣住再等
+        const hold = buf.lastIndexOf('</')
+        if (hold >= 0 && buf.length - hold < 24) {
+          emitReasoning(buf.slice(0, hold))
+          buf = buf.slice(hold)
+          break
+        }
+        emitReasoning(buf)
+        buf = ''
+        break
+      }
+      const open = buf.match(THINK_TAG_OPEN)
+      if (open && open.index !== undefined) {
+        emitAnswer(buf.slice(0, open.index))
+        buf = buf.slice(open.index + open[0].length)
+        inTag = open[1].toLowerCase()
+        continue
+      }
+      // 可能是半个 <thi…，先扣住再等
+      const hold = buf.lastIndexOf('<')
+      if (hold >= 0 && buf.length - hold < 24) {
+        emitAnswer(buf.slice(0, hold))
+        buf = buf.slice(hold)
+        break
+      }
+      emitAnswer(buf)
+      buf = ''
+      break
+    }
+  }
+
+  function flush() {
+    if (!buf) return
+    if (inTag) emitReasoning(buf)
+    else emitAnswer(buf)
+    buf = ''
+  }
+
+  return { feed, flush }
+}
+
 export async function planStudioActions(options: {
   system: string
   messages: ModelMessage[]
@@ -162,13 +271,18 @@ export async function planStudioActions(options: {
   /** 问答时关掉工具，只返回正文。 */
   tools?: boolean
   onlyInspect?: boolean
+  /** 正文增量回调：流式返回文本时逐段触发（传了才算流式消费）。 */
+  onDelta?: (chunk: string) => void
+  /** 思考内容增量回调：模型 reasoning 分量或正文里的 <think>…</think>。 */
+  onReasoning?: (chunk: string) => void
 }): Promise<{ say: string; actions: Record<string, unknown>[]; done: boolean }> {
   const available = options.onlyInspect ? ['inspect_canvas_image'] : [...TOOL_NAMES]
   const useTools = options.tools !== false
   const enabled = new Set(useTools ? available.filter(name => name !== 'inspect_canvas_image' || canvasVisionReady()) : [])
   const tools = Object.fromEntries(Object.entries(studioAgentTools).filter(([name]) => enabled.has(name)))
-  const result = await generateText({
+  const result = streamText({
     model: studioChatModel(),
+    ...reasoningEffortOptions(),
     system: options.system,
     messages: options.messages,
     ...(enabled.size ? { tools, toolChoice: 'auto' as const } : {}),
@@ -179,8 +293,22 @@ export async function planStudioActions(options: {
     maxRetries: 1
   })
 
-  const answer = finalAnswerText(result.text)
-  const calls = (useTools ? result.toolCalls : []).filter(
+  // 消费流：边收边把增量抛给调用方，流结束后再取工具调用
+  // 只传 onReasoning（干活路径规划时不流式上屏 JSON 正文）也要消费 fullStream，
+  // 否则原生 reasoning 分量会被 consumeStream() 吞掉
+  if (options.onDelta || options.onReasoning) {
+    const splitter = options.onDelta ? createThinkSplitter(options.onDelta, options.onReasoning) : null
+    for await (const part of result.fullStream) {
+      if (part.type === 'text-delta') splitter?.feed(part.text)
+      else if (part.type === 'reasoning-delta') options.onReasoning?.(part.text)
+    }
+    splitter?.flush()
+  } else {
+    await result.consumeStream()
+  }
+
+  const answer = finalAnswerText(await result.text)
+  const calls = (await result.toolCalls).filter(
     (call) => enabled.has(call.toolName) && !(call as { invalid?: boolean }).invalid
   )
   if (!calls.length) {

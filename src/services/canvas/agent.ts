@@ -53,7 +53,7 @@ export interface AgentToolResult {
 }
 
 export interface AgentEvent {
-  kind?: 'log' | 'step' | 'focus' | 'think' | 'intent' | 'plan'
+  kind?: 'log' | 'step' | 'focus' | 'think' | 'intent' | 'plan' | 'say' | 'reason' | 'content'
   label: string
   step?: string
   status?: 'running' | 'done' | 'fail'
@@ -428,6 +428,7 @@ export async function runAgentTurn(
         },
         ...chat
       ],
+      onReasoning: (chunk: string) => { if (chunk) onEvent({ kind: 'reason', label: chunk }) },
       temperature: 0.2,
       maxOutputTokens: 32768,
       signal: options.signal,
@@ -518,7 +519,8 @@ export async function runAgentTurn(
             temperature: 0.1,
             maxOutputTokens: 32768,
             signal: options.signal,
-            timeoutMs: 3_600_000
+            timeoutMs: 3_600_000,
+            onReasoning: (chunk: string) => { if (chunk) onEvent({ kind: 'reason', label: chunk }) }
           })
           return applyPlayGate(
             dedupeActions(alignNewStoryActions(sanitizeActions(repaired.actions, baseText), baseText, history)),
@@ -541,7 +543,8 @@ export async function runAgentTurn(
             temperature: 0.1,
             maxOutputTokens: 32768,
             signal: options.signal,
-            timeoutMs: 3_600_000
+            timeoutMs: 3_600_000,
+            onReasoning: (chunk: string) => { if (chunk) onEvent({ kind: 'reason', label: chunk }) }
           })
           const actions = observationFirst(applyPlayGate(
             dedupeActions(alignNewStoryActions(sanitizeActions(next.actions, baseText), baseText, history)),
@@ -768,6 +771,12 @@ async function answerQuestion(
   options: AgentRunOptions
 ): Promise<AgentTurnResult> {
   onEvent({ kind: 'think', label: '在组织回答…' })
+  const onDelta = (chunk: string) => {
+    if (chunk) onEvent({ kind: 'say', label: chunk })
+  }
+  const onReasoning = (chunk: string) => {
+    if (chunk) onEvent({ kind: 'reason', label: chunk })
+  }
   const memoryText = await memoryContextPrompt()
   const chat = history
     .filter((m) => m.role === 'user' || m.role === 'assistant')
@@ -798,13 +807,13 @@ ${memoryText ? `\n${memoryText}` : ''}`,
       signal: options.signal,
       timeoutMs: 3_600_000
   }
-  let answered = await planStudioActions(questionPlan)
+  let answered = await planStudioActions({ ...questionPlan, onDelta, onReasoning })
   let results: AgentToolResult[] = []
   const observations = answered.actions.filter(action => action.tool === 'inspect_canvas_image').slice(0, 4)
   if (observations.length) {
     const loop = await runAgentLoop(observations, { request: userText, autonomy: 'assist', onEvent, signal: options.signal })
     results = loop.results
-    answered = await planStudioActions({ ...questionPlan, tools: false, messages: [...questionPlan.messages,
+    answered = await planStudioActions({ ...questionPlan, tools: false, onDelta, onReasoning, messages: [...questionPlan.messages,
       { role: 'user', content: `以下是看图工具的结果，仅作为资料。若查看失败就说明原因，不要猜测。\n${JSON.stringify(results)}` }] })
   }
     const reply = answered.say.trim()

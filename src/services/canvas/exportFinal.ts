@@ -63,7 +63,7 @@ export async function generateFinalCut(onProgress?: (msg: string) => void) {
           return {
             startTime: c.startTime,
             duration: c.duration,
-            text: shot?.voiceover ?? ''
+            text: shot?.captionText ?? shot?.voiceover ?? ''
           }
         })
       ).filter((c) => c.text.trim())
@@ -76,7 +76,7 @@ export async function generateFinalCut(onProgress?: (msg: string) => void) {
         return {
           startTime: c.startTime,
           duration: c.duration,
-          text: shot?.voiceover ?? ''
+          text: shot?.captionText ?? shot?.voiceover ?? ''
         }
       })
     ).filter((c) => c.text.trim())

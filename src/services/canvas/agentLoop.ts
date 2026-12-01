@@ -187,7 +187,9 @@ export async function runAgentLoop(rawActions: unknown[], options: AgentLoopOpti
       try {
         const detail = await executeRegisteredTool(action, {
           signal: options.signal,
-          onLog: (label) => options.onEvent({ kind: 'log', label, step: stepKey })
+          onLog: (label) => options.onEvent({ kind: 'log', label, step: stepKey }),
+          onReasoning: (chunk) => options.onEvent({ kind: 'reason', label: chunk }),
+          onContent: (chunk) => options.onEvent({ kind: 'content', label: chunk })
         })
         const verificationIssue = verifyRegisteredTool(action)
         if (verificationIssue) {

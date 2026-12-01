@@ -25,7 +25,7 @@ import VideoSettingsPopover from '@/components/canvas/VideoSettingsPopover.vue'
 import { pickDocImageResolution, pickDocVideoResolution, videoResolutionChoices, type DocImageResolution } from '@/services/ai/modelOptions'
 import CanvasToolbarIcon from '@/components/canvas/CanvasToolbarIcon.vue'
 import NodeLinkPlus from '@/components/canvas/NodeLinkPlus.vue'
-import { canBuildExport } from '@/utils/timeline'
+import { applyFinalTrimToTimeline, canBuildExport } from '@/utils/timeline'
 import { effectiveShotAudioMode, needsExternalTts } from '@/utils/shot'
 import { defaultPropSheetPrompt, fillEmptyGeneratePrompt, shotFrameSendPrompt } from '@/utils/nodePrompt'
 import { friendlyAiError, shouldToastAiError } from '@/services/ai/abort'
@@ -283,6 +283,8 @@ const mediaAspect = computed(() => {
 
 const status = computed(() => nodeMeta.value?.status ?? 'idle')
 const generating = computed(() => isNodeRunning(props.id))
+// 待补缺重生成：灰掉旧图并显示角标，但 assetId 仍在，参考图槽位不动。
+const pendingRegen = computed(() => Boolean(nodeMeta.value?.data.pendingRegen))
 // 首尾帧要两张都画出来才算完成，只有起始帧时节点仍显示未生成
 const hasAsset = computed(() =>
   type.value === 'shotFrames'
@@ -672,6 +674,22 @@ async function optimizePrompt(ev?: Event) {
   }
 }
 
+/** 删掉本节点产物、等待补缺重生成：只打标记，assetId 保留，参考图槽位/<Picture N> 编号不变。 */
+async function markPendingRegen(ev?: Event) {
+  ev?.stopPropagation()
+  if (generating.value || toolBusy.value || !hasAsset.value) return
+  moreOpen.value = false
+  project.patchCanvasNode(props.id, { pendingRegen: true })
+  await project.save()
+  toast.success('已标记删除，点分组「补缺」即可重新生成（参考顺序不变）')
+}
+
+/** 撤销待重生成标记，旧图继续用。 */
+function unmarkPendingRegen() {
+  project.patchCanvasNode(props.id, { pendingRegen: false })
+  moreOpen.value = false
+}
+
 async function generateThis(ev?: Event, hd = false) {
   ev?.stopPropagation()
   if (generating.value || gateBlocked.value || toolBusy.value) return
@@ -914,7 +932,19 @@ async function applyTrim() {
       projectId: project.current?.id,
       shotId: shot.value?.id
     })
-    if (type.value === 'final') project.setFinalVideo(asset.id)
+    if (type.value === 'final') {
+      project.setFinalVideo(asset.id)
+      // 预览节点的剪辑必须写回时间线：正式合成按时间线重新拼，
+      // 否则剪掉的片头/片尾会被原样拼回来（导出仍是原视频）。
+      const mirrored = project.current
+        ? applyFinalTrimToTimeline(project.current, start, end)
+        : false
+      toast.success(
+        mirrored
+          ? '已剪辑并写回时间线，重新合成会保留剪掉的部分'
+          : '已剪辑并替换当前视频'
+      )
+    }
     else if (shot.value) {
       project.assignShotVideo(shot.value.id, asset.id)
       project.updateShot(shot.value.id, { duration: Math.max(1, Math.round(end - start)) })
@@ -1029,7 +1059,7 @@ const cropStyle = computed(() => ({
 </script>
 
 <template>
-  <div class="pnode" :class="[`kind-${type}`, `st-${status}`, { on: selected && panelOpen, empty: !hasAsset, busy: generating || !!toolBusy }]">
+  <div class="pnode" :class="[`kind-${type}`, `st-${status}`, { on: selected && panelOpen, empty: !hasAsset, busy: generating || !!toolBusy, pending: pendingRegen }]">
     <NodeLinkPlus :node-id="id" />
     <Handle v-if="type !== 'script'" id="in" type="target" :position="Position.Left" class="hndl" />
     <Handle v-if="type === 'shotBoard' || type === 'shotImage' || type === 'shotFrames'" id="char1" type="target" :position="Position.Left" :style="{ top: '28%' }" class="hndl" />
@@ -1088,6 +1118,18 @@ const cropStyle = computed(() => ({
           <button v-if="hasAsset" type="button" class="icon" title="查看大图" @click="previewFull"><CanvasToolbarIcon name="expand" :size="17" /></button>
           <div v-if="moreOpen" class="more">
             <button v-if="showPrompt" type="button" @click="copyPrompt(); moreOpen = false">复制提示词</button>
+            <button
+              v-if="hasAsset && !pendingRegen"
+              type="button"
+              :disabled="generating || !!toolBusy"
+              title="删掉这张产物，点分组「补缺」时重新生成；参考图顺序不变"
+              @click="markPendingRegen"
+            >
+              删除此图（待补缺重生成）
+            </button>
+            <button v-if="pendingRegen" type="button" @click="unmarkPendingRegen">
+              取消待重生成标记
+            </button>
             <button
               v-if="isImageNode && hasAsset"
               type="button"
@@ -1178,6 +1220,7 @@ const cropStyle = computed(() => ({
       </div>
       <span v-if="isVideoNode && durationLabel && !trimOn && !generating && !toolBusy" class="dur">{{ durationLabel }}</span>
       <NodeBusyOverlay v-if="generating || toolBusy" :label="toolBusy || '生成中'" />
+      <div v-if="pendingRegen" class="pending-badge" title="已标记删除，点分组「补缺」重新生成">待补缺</div>
       <div v-if="status === 'failed' && nodeMeta?.error && !selected" class="fail-dot" :title="nodeMeta.error" />
 
       <div v-if="cropOn" class="crop-mask nodrag nowheel" @mousedown.stop>
@@ -1452,6 +1495,29 @@ const cropStyle = computed(() => ({
 }
 .pnode.st-failed {
   border-color: var(--color-error);
+}
+/* 待补缺重生成：旧图灰掉，节点描边变虚，视觉上表示「这张要重做」但槽位还在 */
+.pnode.pending .pnode-media > img,
+.pnode.pending .pnode-media > video {
+  opacity: 0.32;
+  filter: grayscale(0.7);
+}
+.pnode.pending {
+  border-style: dashed;
+  border-color: #e0a340;
+}
+.pending-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  z-index: 3;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #1a1206;
+  background: #e0a340;
+  pointer-events: none;
 }
 .toolbar-wrap {
   position: absolute;

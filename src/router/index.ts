@@ -94,6 +94,15 @@ export const router = createRouter({
   }
 })
 
+// 启动（含刷新）一律回到首页，避免 hash 路由把用户留在上次的步骤页
+let booted = false
+router.beforeEach((to) => {
+  if (!booted) {
+    booted = true
+    if (to.path !== '/') return { path: '/' }
+  }
+})
+
 /** 进入工作流页之前先恢复 IndexedDB 项目，避免视图把「尚未加载」当成「没有产物」 */
 router.beforeEach(async (to) => {
   const project = useProjectStore()

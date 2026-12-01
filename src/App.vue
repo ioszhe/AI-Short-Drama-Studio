@@ -15,6 +15,7 @@ const settings = useSettingsStore()
 
 const showLayout = computed(
   () =>
+    route.matched.length > 0 &&
     route.name !== 'home' &&
     route.name !== 'studio' &&
     route.name !== 'edit' &&

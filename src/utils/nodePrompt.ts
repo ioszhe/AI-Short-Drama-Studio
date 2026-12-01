@@ -173,22 +173,45 @@ export function ensureStyleLock(prompt: string, project: Project): string {
   return `${body}\n${line}`.trim()
 }
 
+/**
+ * 单一数据源：显示框里是什么，就发什么。
+ *
+ * 约定（用户 m01503 明确要求）：
+ * - 默认模板 + 画风锁在「导入 / 主动重铺 / 首次生成前」写进字段，框里就是最终全文；
+ * - 发送时原样返回字段内容，不再背后拼模板、不加风格锁；
+ * - 框里还是空的（老项目/手建节点）：发送前用默认稿初始化（adopt 落盘），本次发的就是落盘后的全文。
+ */
+function promptDraft(
+  stored: string | undefined,
+  buildDefault: () => string,
+  adopt?: (value: string) => void
+): string {
+  const saved = (stored || '').trim()
+  if (saved) return saved
+  const initial = buildDefault().trim()
+  if (initial && adopt) adopt(initial)
+  return initial
+}
+
 export function defaultPropSheetPrompt(prop: StoryProp, project: Project): string {
   const look = lookFromScript(project.script)
   return ensureStyleLock(ensureCharacterSheetWhiteBackground(propTurnaroundPrompt(prop, look)), project)
 }
 
-export function propSendPrompt(prop: StoryProp, project: Project): string {
-  const raw = prop.sheetPrompt?.trim() || defaultPropSheetPrompt(prop, project)
-  return ensureStyleLock(ensureCharacterSheetWhiteBackground(raw), project)
+export function propSendPrompt(prop: StoryProp, project: Project, adopt?: (value: string) => void): string {
+  return promptDraft(prop.sheetPrompt, () => defaultPropSheetPrompt(prop, project), adopt)
 }
 
-export function subjectSendPrompt(subject: Subject, project: Project): string {
-  const raw = subject.sheetPrompt?.trim() || defaultSubjectSheetPrompt(subject, project)
-  return ensureStyleLock(ensureCharacterSheetWhiteBackground(raw), project)
+export function subjectSendPrompt(subject: Subject, project: Project, adopt?: (value: string) => void): string {
+  return promptDraft(subject.sheetPrompt, () => subjectSendPromptDraft(subject, project), adopt)
 }
 
-export function sceneSendPrompt(scene: Scene, project: Project): string {
+/** 人物三视图默认稿（含画风锁），导入/重铺时写进 sheetPrompt */
+export function subjectSendPromptDraft(subject: Subject, project: Project): string {
+  return ensureStyleLock(ensureCharacterSheetWhiteBackground(defaultSubjectSheetPrompt(subject, project)), project)
+}
+
+export function sceneSendPrompt(scene: Scene, project: Project, adopt?: (value: string) => void): string {
   const saved = scene.platePrompt?.trim()
   if (saved && /场景锚点图\s*\/\s*四宫格/.test(saved) && containsSceneDramaText(saved)) {
     throw new Error('场景锚点提示词混入了人物对白或分镜剧情。请在场景分组点击“重新提取”，或手动修改场景和提示词后再生成；原有内容不会自动覆盖。')
@@ -196,25 +219,32 @@ export function sceneSendPrompt(scene: Scene, project: Project): string {
   if (!saved && containsSceneDramaText(scene.description)) {
     throw new Error('场景描述混入了人物对白或分镜剧情。请先重新提取场景，或手动修改场景描述后再生成。')
   }
-  return ensureStyleLock(scene.platePrompt?.trim() || defaultScenePlatePrompt(scene, project), project)
+  return promptDraft(scene.platePrompt, () => scenePlateSendPromptDraft(scene, project), adopt)
 }
 
-export function scenePropSendPrompt(scene: Scene, project: Project): string {
-  return ensureStyleLock(scene.propSheetPrompt?.trim() || defaultScenePropPrompt(scene, project), project)
+/** 场景锚点默认稿（含画风锁）：导入/重铺时写进 platePrompt，框里显示的就是发送全文 */
+export function scenePlateSendPromptDraft(scene: Scene, project: Project): string {
+  return ensureStyleLock(defaultScenePlatePrompt(scene, project), project)
 }
 
-export function boardSendPrompt(shot: Shot, project: Project): string {
-  const raw = shot.boardPrompt?.trim() || defaultBoardPrompt(shot, project)
+export function scenePropSendPrompt(scene: Scene, project: Project, adopt?: (value: string) => void): string {
+  return promptDraft(scene.propSheetPrompt, () => defaultScenePropPrompt(scene, project), adopt)
+}
+
+export function boardSendPrompt(shot: Shot, project: Project, adopt?: (value: string) => void): string {
   const film = project.pipelineMode !== 'remake' && project.script?.workflowMode === 'film-chapter'
-  return film ? ensureStyleLock(raw, project) : raw
+  return promptDraft(shot.boardPrompt, () => {
+    const raw = defaultBoardPrompt(shot, project)
+    return film ? ensureStyleLock(raw, project) : raw
+  }, adopt)
 }
 
-export function shotImageSendPrompt(shot: Shot, project: Project): string {
+export function shotImageSendPrompt(shot: Shot, project: Project, adopt?: (value: string) => void): string {
   const stored = shot.imagePrompt?.trim() || ''
   if (stored && (shot.voiceover || '').split('\n').some((line) => line.trim().length > 6 && stored.includes(line.trim()))) {
     throw new Error('关键帧提示词仍夹带口播台词。请先在节点详情中重铺提示词，检查图片对应关系后再生成；原提示词未被覆盖。')
   }
-  return ensureStyleLock(shot.imagePrompt?.trim() || defaultShotImagePrompt(shot, project), project)
+  return promptDraft(shot.imagePrompt, () => ensureStyleLock(defaultShotImagePrompt(shot, project), project), adopt)
 }
 
 /** 运镜对结束帧构图的影响：结束帧不是把开场画面复制一遍，要走到运镜的落点 */
@@ -319,13 +349,20 @@ export function defaultShotFramePrompts(shot: Shot, project: Project): { start: 
 export function shotFrameSendPrompt(
   shot: Shot,
   project: Project,
-  which: 'start' | 'end'
+  which: 'start' | 'end',
+  adopt?: (value: string) => void
 ): string {
-  const raw =
-    which === 'start'
-      ? shot.startFramePrompt?.trim() || defaultShotFramePrompts(shot, project).start
-      : shot.endFramePrompt?.trim() || defaultShotFramePrompts(shot, project).end
-  return ensureStyleLock(raw, project)
+  return promptDraft(
+    which === 'start' ? shot.startFramePrompt : shot.endFramePrompt,
+    () => shotFrameSendPromptDraft(shot, project, which),
+    adopt
+  )
+}
+
+/** 首/尾帧默认稿（含画风锁）：首次生成前写进 startFramePrompt / endFramePrompt */
+export function shotFrameSendPromptDraft(shot: Shot, project: Project, which: 'start' | 'end'): string {
+  const frames = defaultShotFramePrompts(shot, project)
+  return ensureStyleLock(which === 'start' ? frames.start : frames.end, project)
 }
 
 function hasStoredPrompt(value: string | undefined): boolean {

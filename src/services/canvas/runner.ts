@@ -171,6 +171,14 @@ function findCanvasNode(match: (node: CanvasNode) => boolean) {
   return useProjectStore().current?.canvas?.nodes.find(match)
 }
 
+/**
+ * 节点被用户标了「删掉产物、待补缺重生成」。判缺时把它当成没有产物，
+ * 但 assetId 仍在、参考图槽位不变。用节点 id（如 `subject:xxx`）查找。
+ */
+function nodePendingRegen(nodeId: string): boolean {
+  return Boolean(findCanvasNode((n) => n.id === nodeId)?.data.pendingRegen)
+}
+
 function docImageResolution(node?: CanvasNode | null) {
   const settings = useSettingsStore()
   const profile = settings.config.images.find((item) => item.id === settings.config.activeImageId)
@@ -2190,7 +2198,9 @@ export async function runExtractStoryboard(
   onProgress?: (msg: string) => void,
   signal?: AbortSignal,
   model?: string,
-  stage?: ExtractStage
+  stage?: ExtractStage,
+  onReasoning?: (chunk: string) => void,
+  onContent?: (chunk: string) => void
 ) {
   ensureNotCancelled(signal)
   const project = useProjectStore()
@@ -2327,7 +2337,9 @@ export async function runExtractStoryboard(
       onExtractStage: persistStage
     },
     onProgress,
-    signal
+    signal,
+    onReasoning,
+    onContent
   )
   if (extractStartAt === 'shots' && !finalStagePersisted) {
     const shots = storyboardToShots(run.result)
@@ -2506,11 +2518,20 @@ export async function runFillGroup(
     try {
       const missing: string[] = []
       if (groupId === 'group-subjects') {
-        for (const s of p.subjects ?? []) if (!s.designSheetAssetId) missing.push(`subject:${s.id}`)
+        for (const s of p.subjects ?? []) {
+          const id = `subject:${s.id}`
+          if (!s.designSheetAssetId || nodePendingRegen(id)) missing.push(id)
+        }
       } else if (groupId === 'group-props') {
-        for (const item of p.props ?? []) if (!item.designSheetAssetId) missing.push(`prop:${item.id}`)
+        for (const item of p.props ?? []) {
+          const id = `prop:${item.id}`
+          if (!item.designSheetAssetId || nodePendingRegen(id)) missing.push(id)
+        }
       } else if (groupId === 'group-scenes') {
-        for (const s of p.scenes ?? []) if (!s.plateAssetId) missing.push(`scene:${s.id}`)
+        for (const s of p.scenes ?? []) {
+          const id = `scene:${s.id}`
+          if (!s.plateAssetId || nodePendingRegen(id)) missing.push(id)
+        }
       } else if (groupId === 'group-shots') {
         for (const s of shotsMissingStoryboard(p)) missing.push(`shotBoard:${s.id}`)
         for (const s of shotsMissingKeyframe(p)) missing.push(`shotImage:${s.id}`)
@@ -2518,7 +2539,10 @@ export async function runFillGroup(
         for (const s of shotsMissingFrames(p)) missing.push(`shotFrames:${s.id}`)
       } else {
         await ensureShotFrames((msg) => onProgress?.(groupId, msg), signal)
-        for (const s of p.shots ?? []) if (!s.videoAssetId) missing.push(`shotVideo:${s.id}`)
+        for (const s of p.shots ?? []) {
+          const id = `shotVideo:${s.id}`
+          if (!s.videoAssetId || nodePendingRegen(id)) missing.push(id)
+        }
       }
       const pending = missing.filter((id) => !isNodeRunning(id))
       if (!pending.length) {
@@ -2534,6 +2558,85 @@ export async function runFillGroup(
         (id) => runCanvasNode(id, (nid, msg) => onProgress?.(nid, msg), signal)
       )
       activity.done(`${noun}已补齐 ${pending.length} 个`)
+    } catch (e: any) {
+      activity.fail(e)
+      throw e
+    }
+  })
+}
+
+export function workbenchGenerateJobId() {
+  return 'workbench:generate'
+}
+
+const WORKBENCH_GROUP_ORDER: Array<[string, string]> = [
+  ['group-subjects', '人物角色'],
+  ['group-props', '反复出现的道具'],
+  ['group-scenes', '场景锚点'],
+  ['group-shots', '分镜'],
+  ['group-frames', '首尾帧'],
+  ['group-videos', '分镜视频'],
+]
+
+/** 工作台「一键生成」框架校验：返回缺失说明，空串表示可以走全流程。 */
+export function workbenchFrameworkGap(): string {
+  const p = useProjectStore().current
+  if (!p?.canvas) return '画布为空，先创建项目'
+  const nodes = p.canvas.nodes
+  const hasGroupNodes = WORKBENCH_GROUP_ORDER.some(([gid]) =>
+    nodes.some((n) => n.parentGroupId === gid && GROUP_GEN_TYPES.has(n.type))
+  )
+  if (!hasGroupNodes) return '画布还没有从剧本提取出的分组节点，先在剧本节点上提炼'
+  if (!nodes.some((n) => n.type === 'export' || n.type === 'final')) return '画布缺少「合成视频」节点'
+  return ''
+}
+
+/**
+ * 工作台工具栏「一键生成」：框架齐全时按组「只补缺」逐组生成全部缺失图/视频，
+ * 已有产物一律跳过，最后自动执行「合成视频」节点出成片。
+ */
+export async function runWorkbenchGenerate(
+  onProgress?: (msg: string) => void,
+  signal?: AbortSignal
+) {
+  const gap = workbenchFrameworkGap()
+  if (gap) throw new Error(gap)
+  const project = useProjectStore()
+  const p = project.current
+  if (!p?.canvas) throw new Error('画布为空')
+  const nodes = p.canvas.nodes
+  const exportNode = nodes.find((n) => n.type === 'export' || n.type === 'final')
+  if (!exportNode) throw new Error('画布缺少「合成视频」节点')
+  const groups = WORKBENCH_GROUP_ORDER.filter(([gid]) =>
+    nodes.some((n) => n.parentGroupId === gid && GROUP_GEN_TYPES.has(n.type))
+  )
+  if (
+    isNodeRunning(workbenchGenerateJobId()) ||
+    isNodeRunning(exportNode.id) ||
+    groups.some(([gid]) => isNodeRunning(groupFillJobId(gid)) || isNodeRunning(groupGenerateJobId(gid)))
+  ) {
+    throw new Error('画布已有生成任务在进行中，等它跑完再点')
+  }
+  return withNodeJob(workbenchGenerateJobId(), async () => {
+    ensureNotCancelled(signal)
+    const source = onProgress ? 'agent' : 'canvas'
+    const activity = trackActivity(workbenchGenerateJobId(), '一键生成全流程', source, (msg) => onProgress?.(msg))
+    try {
+      for (let i = 0; i < groups.length; i++) {
+        ensureNotCancelled(signal)
+        const [gid, fallbackLabel] = groups[i]
+        const label = nodes.find((n) => n.id === gid)?.data.label || fallbackLabel
+        activity.progress(`(${i + 1}/${groups.length}) 补缺生成「${label}」…`)
+        // 有外部进度回调时把组内逐节点进度也转出去；否则让组内任务按画布源自行上报。
+        const reportGroup = onProgress
+          ? (_nid: string, msg: string) => activity.progress(`「${label}」${msg}`)
+          : undefined
+        await runFillGroup(gid, reportGroup, signal)
+      }
+      ensureNotCancelled(signal)
+      activity.progress('全部分组已补齐，正在合成成片…')
+      await runCanvasNode(exportNode.id, undefined, signal)
+      activity.done('全流程完成：成片已生成')
     } catch (e: any) {
       activity.fail(e)
       throw e
@@ -3342,6 +3445,8 @@ export async function runCanvasNode(
         throw new Error(`未知节点类型：${node.type}`)
       }
       patchNode(project, nodeId, 'success')
+      // 生成成功，清掉「待补缺重生成」标记；assetId 早已由各生成函数写回，槽位/序号不变。
+      project.patchCanvasNode(nodeId, { pendingRegen: false })
       if (node.type === 'export') patchNode(project, 'final', 'success')
       if (node.type === 'final') patchNode(project, 'export', 'success')
       activity.done(`${label}已完成`)
@@ -3361,7 +3466,7 @@ export async function generateMissingSheets(onProgress?: (msg: string) => void, 
   const p = useProjectStore().current
   if (!p) return
   const four = (p.subjects ?? [])
-    .filter((s) => !s.designSheetAssetId)
+    .filter((s) => !s.designSheetAssetId || nodePendingRegen(`subject:${s.id}`))
     .map((s) => `subject:${s.id}`)
   await mapPool(four, 3, (id) => runCanvasNode(id, (_nid, msg) => onProgress?.(msg), signal))
 }
@@ -3370,7 +3475,7 @@ export async function generateMissingPropSheets(onProgress?: (msg: string) => vo
   const p = useProjectStore().current
   if (!p) return
   const props = (p.scenes ?? [])
-    .filter((s) => sceneHasKeyProps(s) && !s.propSheetAssetId)
+    .filter((s) => sceneHasKeyProps(s) && (!s.propSheetAssetId || nodePendingRegen(`sceneProps:${s.id}`)))
     .map((s) => `sceneProps:${s.id}`)
   await mapPool(props, 3, (id) => runCanvasNode(id, (_nid, msg) => onProgress?.(msg), signal))
 }
@@ -3388,7 +3493,9 @@ export async function generateMissingBoards(onProgress?: (msg: string) => void, 
 export async function generateMissingPlates(onProgress?: (msg: string) => void, signal?: AbortSignal) {
   const p = useProjectStore().current
   if (!p) return
-  const ids = (p.scenes ?? []).filter((s) => !s.plateAssetId).map((s) => `scene:${s.id}`)
+  const ids = (p.scenes ?? [])
+    .filter((s) => !s.plateAssetId || nodePendingRegen(`scene:${s.id}`))
+    .map((s) => `scene:${s.id}`)
   await mapPool(ids, 3, (id) => runCanvasNode(id, (_nid, msg) => onProgress?.(msg), signal))
 }
 
@@ -3412,7 +3519,8 @@ export async function ensureShotFrames(
   if (!p || !needsShotFrames(p)) return 0
   // 只给真正走首尾帧的镜头补帧，混合模式下普通镜头不浪费出图额度
   const missing = [...(p.shots ?? [])]
-    .filter((s) => shotUsesFrames(s, p) && (!s.firstFrameAssetId || !s.lastFrameAssetId))
+    .filter((s) => shotUsesFrames(s, p) &&
+      (!s.firstFrameAssetId || !s.lastFrameAssetId || nodePendingRegen(`shotFrames:${s.id}`)))
     .sort((a, b) => a.index - b.index)
   if (!missing.length) return 0
   onProgress?.(`首尾帧模式：先按镜号画 ${missing.length} 镜的起始帧和结束帧…`)
@@ -3434,7 +3542,7 @@ export async function generateMissingVideos(onProgress?: (msg: string) => void, 
   if (!p) return
   await ensureShotFrames(onProgress, signal)
   const ids = p.shots
-    .filter((s) => !s.videoAssetId)
+    .filter((s) => !s.videoAssetId || nodePendingRegen(`shotVideo:${s.id}`))
     .map((s) => `shotVideo:${s.id}`)
   // 首尾帧链：下一镜首帧取自上一镜末帧，并发会把衔接丢掉，必须按镜号串行。
   const chain = isFl2vaChainActive(p)
