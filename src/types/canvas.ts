@@ -173,6 +173,11 @@ export interface CanvasNode {
     referenceAudioAssetId?: string
     clonedVoiceId?: string
     clonedVoiceModel?: string
+    /**
+     * 用户删掉本节点产物、等待补缺重生成。产物 assetId 保留不动（参考图槽位/<Picture N> 编号不变），
+     * 只在这个节点上做标记：判缺认它、生成成功后清它；参考图收集完全不看它。
+     */
+    pendingRegen?: boolean
   }
   status?: TaskStatus
   error?: string

@@ -12,7 +12,7 @@
 import { getAIMode } from './client'
 import { comfyPromptGenerate, httpCustomMediaGenerate, isApimartHost, resolveVideoAdapter } from './adapters'
 import { apimartGenerateVideo, isApimartEndpoint } from './apimart'
-import { autodlVideoProfileId, getVideoConfig, getVideoPromptStyle, getTtsConfig, getAutoVideoProfileId } from './runtime'
+import { autodlVideoProfileId, getVideoConfig, getVideoPromptStyle, getTtsConfig, getAutoVideoProfileId, getT2vVideoProfileId } from './runtime'
 import { generateMockVideo } from './mock'
 import { composeH3VideoPrompt, ensureFl2vaLead, isRef2VA, type H3ImageSlot } from './h3Prompt'
 import {
@@ -1329,8 +1329,10 @@ export async function generateVideo(
       }
     } else if (!input.imageBlob) {
       const peekId = input.videoModel === 'h3-v5' ? autodlVideoProfileId() || input.videoProfileId : input.videoProfileId
-      const peek = getVideoConfig(peekId)
-      if (!isApimartEndpoint(peek.baseUrl, peek.provider)) {
+      // 0 张参考图：r2v 系/文生档自动落 t2v，放行纯文生视频；其它接入仍要求至少一张参考图
+      const t2vId = input.videoModel === 'h3-v5' ? undefined : getT2vVideoProfileId(peekId)
+      const peek = getVideoConfig(t2vId || peekId)
+      if (!isApimartEndpoint(peek.baseUrl, peek.provider) && !t2vId) {
         throw new Error('[video] 真实模式需要至少一张参考图')
       }
     }

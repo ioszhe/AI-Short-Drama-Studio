@@ -94,11 +94,11 @@ export function detectDialogueLanguage(text: string): string {
   return 'English'
 }
 
-/** 台词/旁白只允许进这个标签；中文原词固定 [Chinese]。 */
+/** 台词/旁白只允许进这个标签；语言标签按台词原文检测（中日韩英自动匹配）。 */
 export function h3SpokenTag(spoken: string): string {
   const line = sanitizeDialogue(spoken)
   if (!line) return ''
-  return `<d>[Chinese] ${line}</d>`
+  return `<d>[${detectDialogueLanguage(line)}] ${line}</d>`
 }
 
 export function isOfficialH3Prompt(text: string): boolean {
@@ -223,7 +223,7 @@ export function sanitizeDTagContents(text: string): string {
       if (!line) return ''
       const meta = String(bracket || '').trim()
       if (/^\[Chinese\b/i.test(meta) && /,/.test(meta)) return `<d>${meta} ${line}</d>`
-      return `<d>[Chinese] ${line}</d>`
+      return `<d>[${detectDialogueLanguage(line)}] ${line}</d>`
     })
     .replace(/[ \t]{2,}/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
@@ -1677,7 +1677,8 @@ These images are identity/location locks, NOT first frames. Do not write "Pictur
 6) Treat each reference character according to the state described in the scene: living body, carved statue, portrait, reflection, shadow, off-screen voice, hidden presence, or absent identity reference. A character reference does NOT prove that a full living person is physically present. Do not duplicate a referenced identity as both a person and a prop unless the action explicitly shows a transformation.
 
 7) Dialogue ONLY inside <d>. Each trusted line is spoken once, by its own (S#), in its own time range. Never let two people talk at once, and never let a second person repeat the line. Use exactly:
-(S1) says: <d>[Chinese] 原词</d> Only (S1) speaks in this shot. (S2) keeps their lips completely closed and makes no voice.
+(S1) says: <d>[语言标签] 台词原词</d> Only (S1) speaks in this shot. (S2) keeps their lips completely closed and makes no voice.
+The bracket tag matches the spoken words' language: [Chinese] for Chinese lines, [English] for English lines, [Japanese]/[Korean] likewise.
 The tag contains ONLY the spoken words. Never dump 场记, timestamps, style, picture labels, or Camera language into <d>. A bare <d> tag is forbidden. The listener stays in the blocking with a closed mouth. Do not split a clip merely because its dialogue is fast when the user's timing explicitly fits it.
 
 Timeline writing standard:
@@ -1764,7 +1765,7 @@ ${source || '(perform the beat in this location)'}`
 The rejected draft was lifeless because it used a reusable timing template, repeated static-camera instructions, or failed to preserve the actual event.
 Write the moving image itself. Preserve the exact speaker lock and trusted dialogue. (S1) is the first character picture for the whole clip. Subject universe lock: only subjects present in the source material and reference pictures may appear — never add new characters, animals, or plot events, and never turn idioms or fables into literal content. The visual style must match the reference pictures exactly. Build a concrete cause-and-effect action chain with named props, motivated camera changes, observable performance, environmental reaction, and a visible final state. Give each spoken line its own time range. Never create generic opening/middle/hold slots. Never treat a statue, portrait, reflection, hidden presence, or off-screen identity as a living body. English action prose. Chinese only inside trusted <d> dialogue, never in names or 「」. A Chinese scene body will be deleted.
 
-Dialogue is exclusive turn-taking. Immediately before every <d>, write the stable (S#) and says/asks/replies. Form: (S1) says: <d>[Chinese] 原词</d> Only (S1) speaks in this shot. (S2) keeps their lips completely closed. Bare <d> tags are forbidden. Do not split the clip merely because the delivery is fast.
+Dialogue is exclusive turn-taking. Immediately before every <d>, write the stable (S#) and says/asks/replies. Form: (S1) says: <d>[语言标签] 台词原词</d> Only (S1) speaks in this shot. The bracket tag matches the spoken words' language ([Chinese] / [English] / [Japanese] / [Korean]). (S2) keeps their lips completely closed. Bare <d> tags are forbidden. Do not split the clip merely because the delivery is fast.
 
 Rebuild the prompt as a detailed cinematic timeline, not an outline. Preserve source timing, shot sizes, camera positions, focus, movement start and landing, motivated cuts and visible action steps. For each range explain the starting posture, specific movement, environmental feedback and landing image. Preserve any exact diegetic on-screen text in 【】, with its placement and timing; it is not dialogue. Preserve foreground/background and left/right positions, keep the camera axis continuous, and use only story-relevant props, light and environmental motion. Every range must visibly advance the event. End once with the full ${durationText(resolved)}-second completion sentence.`
           },

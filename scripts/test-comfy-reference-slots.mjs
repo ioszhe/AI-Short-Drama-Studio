@@ -4,7 +4,7 @@ import { build } from 'esbuild'
 import { resolve, basename } from 'node:path'
 
 const built = await build({
-  stdin: { contents: `export { comfyPromptGenerate } from './src/services/ai/adapters';
+  stdin: { contents: `export { comfyPromptGenerate, applyComfyOutputNaming, clearComfyUploadCache } from './src/services/ai/adapters';
     export { fitComfyReferenceImages } from './src/services/ai/comfyInputMap';`, resolveDir: process.cwd() },
   bundle: true, write: false, platform: 'node', format: 'esm', logLevel: 'silent',
   plugins: [{ name: 'offline-comfy', setup(b) {
@@ -20,7 +20,7 @@ const built = await build({
     }[args.path],loader:'js'}))
   } }]
 })
-const {comfyPromptGenerate,fitComfyReferenceImages}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'))
+const {comfyPromptGenerate,applyComfyOutputNaming,clearComfyUploadCache,fitComfyReferenceImages}=await import('data:text/javascript;base64,'+Buffer.from(built.outputFiles[0].text).toString('base64'))
 const image=i=>'data:image/png;base64,'+Buffer.from('test-image-'+i).toString('base64')
 let tests=0
 function fixture(count=9, h3=false) {
@@ -33,6 +33,7 @@ function fixture(count=9, h3=false) {
   return {payload:{prompt},map:{version:1,kind:'image-to-video',summary:'test',source:'heuristic',bindings},ids}
 }
 async function generate(f, count, extra={}) {
+  clearComfyUploadCache()
   const uploads=[], submissions=[], logs=[]
   globalThis.__comfyTest={request:async req=>{
     assert.equal(new URL(req.url).origin,'http://127.0.0.1:8188')
@@ -118,6 +119,24 @@ await test('图像工作流也按提供数量替换，保留剩余默认图',asy
   const f=fixture(),r=await generate(f,1,{kind:'image'})
   assert.ifError(r.error);assert.equal(r.uploads.length,1)
   assert.equal(r.submissions[0].prompt[f.ids[8]].inputs.image,'black-9.png')
+})
+for(const [kind,suffix,dir] of [['image','i','juliu-output/'],['video','v','juliu-output/video/']]) for(const [count,token] of [[0,`t2${suffix}`],[3,`3_r2${suffix}`]]) await test(`保存节点文件名前缀按功能和参考数：${kind}/${count}→${token}`,()=>{
+  const prefix=dir+'Akatz/Some-Workflow'
+  const payload={prompt:{save:{class_type:kind==='video'?'SaveVideo':'SaveImage',inputs:{filename_prefix:prefix}},
+    combine:{class_type:'VideoCombine',inputs:{filename_prefix:dir+'Other'}},
+    loader:{class_type:'LoadImage',inputs:{image:'x.png'}}}}
+  const changed=applyComfyOutputNaming(payload,kind,count)
+  assert.equal(payload.prompt.save.inputs.filename_prefix,`${dir}${token}`)
+  assert.equal(payload.prompt.combine.inputs.filename_prefix,`${dir}${token}`)
+  assert.equal(payload.prompt.loader.inputs.image,'x.png')
+  assert.equal(changed.length,2);assert.ok(changed[0].includes(`${prefix} → ${dir}${token}`))
+})
+await test('提交体中的保存节点按实际参考数改名，静态模板不被修改',async()=>{
+  const f=fixture(3)
+  f.payload.prompt.save={class_type:'SaveImage',inputs:{filename_prefix:'juliu-output/Akatz/H3-Image'}}
+  const r=await generate(f,3,{kind:'image'})
+  assert.ifError(r.error)
+  assert.equal(r.submissions[0].prompt.save.inputs.filename_prefix,'juliu-output/3_r2i')
 })
 await test('连续拍保存任务ID；恢复时只查询，不上传或重复提交',async()=>{
   let saved=''

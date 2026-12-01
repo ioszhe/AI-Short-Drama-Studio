@@ -21,6 +21,14 @@ export function getAIMode(): AIMode {
   return 'real'
 }
 
+/** 能接受思考等级档位的模型名：推理模型发 reasoning_effort，Qwen3 系发 chat_template_kwargs。
+ *  其它（如小参数/非推理模型）一律按 default 处理，请求里一个档位参数都不带。 */
+const REASONING_MODEL_RE = /think|reason|r1|o1|o3|o4|qwq|qwen3|glm-?[45]|deepseek|hui|heretic|gpt-5|kimi-k2/i
+
+export function modelSupportsReasoningEffort(model: string): boolean {
+  return REASONING_MODEL_RE.test(model || '')
+}
+
 export function getLlmConfig() {
   const d = envDefaults().llm
   const s = pick()?.llm
@@ -29,8 +37,19 @@ export function getLlmConfig() {
     apiKey: s?.apiKey || d.apiKey,
     model: s?.model || d.model,
     adapter: s?.adapter,
-    provider: s?.provider
+    provider: s?.provider,
+    reasoningEffort: s?.reasoningEffort,
   }
+}
+
+/** 实际生效的思考等级：模型不认档位参数时按 default（一个参数都不传），
+ *  免得非推理模型/老中继收到 reasoning_effort 直接回 {"error":"Unsupported param ... none"} 整次请求失败。 */
+export function getEffectiveReasoningEffort(): 'default' | 'off' | 'low' | 'high' | 'max' {
+  const s = pick()?.llm
+  const v = s?.reasoningEffort
+  if (v !== 'off' && v !== 'low' && v !== 'high' && v !== 'max') return 'default'
+  const model = s?.model || envDefaults().llm.model
+  return modelSupportsReasoningEffort(model) ? v : 'default'
 }
 
 /** 设置里打开了视觉开关，并且当前视觉接入填了地址、密钥和模型。 */
@@ -189,18 +208,37 @@ export function imageModelForProject(pipelineMode?: string) {
   return pipelineMode === 'remake' ? getRemakeImageModel() : undefined
 }
 
+type H3ProfileKind = 't2i' | 'i2i' | 'r2i' | 't2v' | 'i2v' | 'r2v'
+
+/** 判断一个接入档位是否属于 H3 文生/单图参考生/多图参考生族。 */
+function h3ProfileKind(profile: any, media: 'image' | 'video'): H3ProfileKind | undefined {
+  if (!profile) return undefined
+  const id = String(profile.id || '')
+  const name = String(profile.name || '')
+  if (media === 'image') {
+    if (id === 'svc_mwudvmux_eyrp' || /t2i|文生图/i.test(`${id} ${name}`)) return 't2i'
+    if (id === 'svc_mwuh7ce2_htup' || /^svc_h3_r2i_\dimg$/.test(id) || /r2i|\d+张参考/i.test(name)) return 'r2i'
+    if (id === 'svc_mwufowuv_nl5e' || /i2i/i.test(`${id} ${name}`)) return 'i2i'
+  } else {
+    if (id === 'vid_mwufyl59_49fa' || /t2v|文生视频/i.test(`${id} ${name}`)) return 't2v'
+    if (id === 'vid_mwugcz70_xuwh' || /^vid_h3_r2v_\dimg$/.test(id) || /r2v|\d+张参考/i.test(name)) return 'r2v'
+    if (id === 'vid_mwufx033_q2jl' || /i2v/i.test(`${id} ${name}`)) return 'i2v'
+  }
+  return undefined
+}
+
 /**
- * 按参考图数量自动选择 H3 生图档位。
- * 仅当当前激活的图片接入属于 r2i 系列（原版 svc_mwuh7ce2_htup 或 1~7 档）时生效，
- * 其它接入原样返回。0 张 → 文生图(t2i)档；1~7 张 → svc_h3_r2i_{n}img。
+ * 按参考图数量自动选择 H3 生图档位。仅 H3 t2i/i2i/r2i 族生效，其它接入原样返回。
+ * 0 张 → t2i；1 张且当前是 t2i → i2i（当前已是参考生档则保持）；≥2 张 → svc_h3_r2i_{n}img（n≤7）。
  */
 export function getAutoImageConfig(refCount: number, modelOverride?: string) {
   const base = getImageConfig()
   const settings = pick()
   const activeId = settings?.activeImageId
   if (!activeId) return base
-  const isR2i = activeId === 'svc_mwuh7ce2_htup' || /^svc_h3_r2i_\dimg$/.test(activeId)
-  if (!isR2i) return base
+  const activeProfile: any = (settings?.images || []).find((p: any) => p?.id === activeId)
+  const kind = h3ProfileKind(activeProfile || { id: activeId }, 'image')
+  if (!kind) return base
   const toConfig = (profile: any) => ({
     baseUrl: (profile.baseUrl || '').trim().replace(/\/+$/, '') || base.baseUrl,
     apiKey: profile.apiKey || base.apiKey,
@@ -209,40 +247,69 @@ export function getAutoImageConfig(refCount: number, modelOverride?: string) {
     provider: profile.provider || base.provider,
     options: profile.options || base.options
   })
-  // 没有参考图 → 文生图档，避免用空图槽的 r2i_1img 白占资源
+  const findByName = (re: RegExp): any =>
+    (settings?.images || []).find((p: any) => re.test(`${p?.id || ''} ${p?.name || ''}`))
+  const byId = (id: string): any => (settings?.images || []).find((p: any) => p?.id === id)
+  // 0 张：无条件文生图档
   if (!refCount || refCount <= 0) {
-    const t2i: any =
-      settings?.images?.find((p: any) => p?.id === 'svc_mwudvmux_eyrp') ||
-      settings?.images?.find((p: any) => /t2i|文生图/i.test(`${p?.id || ''} ${p?.name || ''}`))
+    const t2i = byId('svc_mwudvmux_eyrp') || findByName(/t2i|文生图/i)
     return t2i ? toConfig(t2i) : base
   }
-  const n = Math.min(7, Math.max(1, refCount))
-  const targetId = `svc_h3_r2i_${n}img`
-  const profile: any = settings?.images?.find((p: any) => p?.id === targetId)
-  if (!profile) return base
-  return toConfig(profile)
+  // 1 张：仅当前是文生档时切到单图参考生；已是参考生档保持不动
+  if (refCount === 1) {
+    if (kind !== 't2i') return base
+    const i2i = byId('svc_mwufowuv_nl5e') || findByName(/i2i/i)
+    return i2i ? toConfig(i2i) : base
+  }
+  const n = Math.min(7, refCount)
+  const profile = byId(`svc_h3_r2i_${n}img`)
+  return profile ? toConfig(profile) : base
 }
 
 /**
- * 按参考图数量自动选择 H3 r2v 生视频档位，返回对应 profile id。
- * 仅当当前视频接入属于 r2v 系列（原版 vid_mwugcz70_xuwh 或 1~7 档）时生效，
- * 其它接入原样返回当前 id。参考图数 clamp 到 1~7，映射到 vid_h3_r2v_{n}img。
+ * 按参考图数量自动选择 H3 生视频档位 id。仅 H3 t2v/i2v/r2v 族生效，其它接入返回 currentId。
+ * 0 张 → t2v；1 张且当前是 t2v → i2v（当前已是参考生档则保持）；≥2 张 → vid_h3_r2v_{n}img（n≤7）。
  */
 export function getAutoVideoProfileId(refCount: number, currentId?: string): string | undefined {
   const settings = pick()
-  // 未锁定接入时，按默认激活的视频接入判断是否属于 r2v 系列
+  // 未锁定接入时，按默认激活的视频接入判断
   const effectiveId = currentId || settings?.activeVideoId
   if (!effectiveId) return currentId
-  const isR2v = effectiveId === 'vid_mwugcz70_xuwh' || /^vid_h3_r2v_\dimg$/.test(effectiveId)
-  if (!isR2v) return currentId
-  // 没有参考图（含首图）→ 文生视频(t2v)档
+  const activeProfile: any = (settings?.videos || []).find((p: any) => p?.id === effectiveId)
+  const kind = h3ProfileKind(activeProfile || { id: effectiveId }, 'video')
+  if (!kind) return currentId
+  const findByName = (re: RegExp): any =>
+    (settings?.videos || []).find((p: any) => re.test(`${p?.id || ''} ${p?.name || ''}`))
+  const byId = (id: string): any => (settings?.videos || []).find((p: any) => p?.id === id)
+  // 0 张（含首图）：无条件文生视频档
   if (!refCount || refCount <= 0) {
-    const t2v: any =
-      settings?.videos?.find((p: any) => p?.id === 'vid_mwufyl59_49fa') ||
-      settings?.videos?.find((p: any) => /t2v|文生视频/i.test(`${p?.id || ''} ${p?.name || ''}`))
+    const t2v = byId('vid_mwufyl59_49fa') || findByName(/t2v|文生视频/i)
     return t2v?.id || currentId
   }
-  const n = Math.min(7, Math.max(1, refCount))
+  if (refCount === 1) {
+    if (kind !== 't2v') return currentId
+    const i2v = byId('vid_mwufx033_q2jl') || findByName(/i2v/i)
+    return i2v?.id || currentId
+  }
+  const n = Math.min(7, refCount)
   const targetId = `vid_h3_r2v_${n}img`
-  return settings?.videos?.some((p: any) => p?.id === targetId) ? targetId : currentId
+  return byId(targetId) ? targetId : currentId
+}
+
+/**
+ * 0 张参考图时应落到的文生视频(t2v)档 id，供 generateVideo 的缺图校验放行纯文生视频。
+ * H3 t2v/i2v/r2v 族均放行；其它接入（Zealman/AutoDL/apimart 专档等）返回 undefined。
+ */
+export function getT2vVideoProfileId(currentId?: string): string | undefined {
+  const settings = pick()
+  const effectiveId = currentId || settings?.activeVideoId
+  if (!effectiveId) return undefined
+  const activeProfile: any = (settings?.videos || []).find((p: any) => p?.id === effectiveId)
+  const kind = h3ProfileKind(activeProfile || { id: effectiveId }, 'video')
+  if (!kind) return undefined
+  const isT2v = (p: any) => /t2v|文生视频/i.test(`${p?.id || ''} ${p?.name || ''}`)
+  const t2v: any =
+    (settings?.videos || []).find((p: any) => p?.id === 'vid_mwufyl59_49fa') ||
+    (settings?.videos || []).find((p: any) => isT2v(p))
+  return t2v?.id
 }

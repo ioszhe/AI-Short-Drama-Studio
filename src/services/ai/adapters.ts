@@ -79,11 +79,14 @@ function trimSlash(url: string) {
 }
 
 export function isAutodlHost(url: string): boolean {
+  const raw = (url || '').trim()
+  // /__proxy/autodl/ 相对地址（两端通用配置）视为 AutoDL 网关
+  if (/^\/__proxy\/autodl(\/|$)/i.test(raw)) return true
   try {
-    const host = new URL(url).hostname.toLowerCase()
+    const host = new URL(raw).hostname.toLowerCase()
     return host === 'autodl.art' || host.endsWith('.autodl.art')
   } catch {
-    return /autodl\.art/i.test(url)
+    return /autodl\.art/i.test(raw)
   }
 }
 
@@ -717,7 +720,7 @@ function buildMultipart(
  * key 带 baseUrl，避免不同服务器之间串用文件名。
  */
 const COMFY_UPLOAD_CACHE_KEY = 'ai-cut:comfy-upload-cache'
-const COMFY_UPLOAD_TTL = 24 * 60 * 60 * 1000 // 24h 过期：清了 juliu-cache 目录后能自愈重传，不会指向已删文件
+const COMFY_UPLOAD_TTL = 24 * 60 * 60 * 1000 // 24h 过期兜底；命中时还有 /view 存在性检查，目录被清理/实例重置后立即重传
 const COMFY_UPLOAD_SUBFOLDER = 'juliu-cache'
 
 type ComfyCacheVal = { name: string; ts: number }
@@ -765,6 +768,16 @@ function persistComfyUploadCache() {
   }
 }
 
+/** 「清空所有数据」时一并清掉上传缓存：localStorage 是跨项目的，不清理则重导项目后仍复用旧缓存文件名。 */
+export function clearComfyUploadCache() {
+  comfyUploadCache.clear()
+  try {
+    localStorage.removeItem(COMFY_UPLOAD_CACHE_KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
 /** 无依赖的内容 hash：两个不同种子的 FNV-1a 32 位拼成 64 位，够用来当缓存文件名。 */
 function hashBytes(bytes: Uint8Array): string {
   let h1 = 0x811c9dc5
@@ -774,6 +787,41 @@ function hashBytes(bytes: Uint8Array): string {
     h2 = Math.imul(h2 ^ bytes[i], 0x85ebca6b) >>> 0
   }
   return h1.toString(36).padStart(7, '0') + h2.toString(36).padStart(7, '0')
+}
+
+/**
+ * 缓存命中后先确认文件还在服务器上：juliu-cache 目录可能被清理、AutoDL 实例重置会清空 input，
+ * 这些都发生在 24h TTL 之内，只靠 TTL 自愈会提交指向已删文件的 LoadImage（报 Invalid image file）。
+ * 只有明确 404 才判失效；网络异常/瞬态 5xx 不据此删缓存，宁可保留。
+ */
+async function comfyCachedFileExists(opts: {
+  baseUrl: string
+  fullName: string
+  apiKey?: string
+  adapter?: AdapterConfig
+  signal?: AbortSignal
+}): Promise<boolean> {
+  const base = trimSlash(opts.baseUrl).replace(/\/upload\/image$/i, '')
+  const idx = opts.fullName.lastIndexOf('/')
+  const q = new URLSearchParams({
+    filename: idx >= 0 ? opts.fullName.slice(idx + 1) : opts.fullName,
+    subfolder: idx >= 0 ? opts.fullName.slice(0, idx) : '',
+    type: 'input'
+  })
+  try {
+    const res = await providerHttp(`${base}/view?${q.toString()}`, {
+      method: 'GET',
+      // 只要 1 字节确认存在性；服务器不支持 Range 时会整文件返回，仍只用状态码
+      headers: { Range: 'bytes=0-0', ...buildAuthHeader(opts.apiKey || '', opts.adapter) },
+      signal: opts.signal,
+      timeoutMs: 20_000
+    })
+    if (res.ok) return true
+    if (res.status === 404) return false
+    return true
+  } catch {
+    return true
+  }
 }
 
 /**
@@ -795,8 +843,21 @@ async function uploadComfyMedia(opts: {
   const cacheKey = `${trimSlash(opts.baseUrl)}|${name}`
   const cached = comfyUploadCache.get(cacheKey)
   if (cached && Date.now() - cached.ts <= COMFY_UPLOAD_TTL) {
-    opts.onProgress?.(`参考图已上传，复用缓存：${cached.name}`)
-    return cached.name
+    const stillThere = await comfyCachedFileExists({
+      baseUrl: opts.baseUrl,
+      fullName: cached.name,
+      apiKey: opts.apiKey,
+      adapter: opts.adapter,
+      signal: opts.signal
+    })
+    if (stillThere) {
+      opts.onProgress?.(`参考图已上传，复用缓存：${cached.name}`)
+      return cached.name
+    }
+    // 服务器上文件已不存在（目录清理 / 实例重置）：删缓存重传
+    comfyUploadCache.delete(cacheKey)
+    persistComfyUploadCache()
+    opts.onProgress?.(`缓存指向的 ${cached.name} 在服务器上已不存在，重新上传`)
   }
   // subfolder 让文件落到 ComfyUI input/juliu-cache/，整目录删掉即可清理。
   // overwrite=true：即使刷新后内存缓存失效，重传也是同名覆盖，不堆积垃圾。
@@ -827,8 +888,13 @@ async function uploadComfyMedia(opts: {
   }
   const text = await res.text()
   if (!res.ok) {
-    const target = new URL(joinUrl(base, path))
-    throw new Error(`[comfyui] 上传素材失败（POST ${target.origin}${target.pathname}，HTTP ${res.status}）。请核对当前节点选中工作流的服务器地址与代理上传路由。`)
+    const targetUrl = joinUrl(base, path)
+    let targetDesc = targetUrl
+    try {
+      const target = new URL(targetUrl)
+      targetDesc = `${target.origin}${target.pathname}`
+    } catch { /* 相对地址直接展示原样 */ }
+    throw new Error(`[comfyui] 上传素材失败（POST ${targetDesc}，HTTP ${res.status}）。请核对当前节点选中工作流的服务器地址与代理上传路由。`)
   }
   let json: any = {}
   try {
@@ -887,6 +953,39 @@ function inferAspectLabel(width?: number, height?: number): string {
     if (d < min) { min = d; best = c }
   }
   return best[0]
+}
+
+/**
+ * 运行时把 ComfyUI 保存节点的 filename_prefix 末段改成功能标记：
+ * 无参考 → t2i / t2v；N 张参考 → N_r2i / N_r2v。保留原有目录前缀。
+ * 只改已有保存节点的 filename_prefix，不新增/删除节点，不动其它输入。
+ */
+export function applyComfyOutputNaming(
+  payload: any,
+  kind: 'image' | 'video',
+  refCount: number
+): string[] {
+  const suffix = kind === 'video' ? 'v' : 'i'
+  const token = refCount > 0 ? `${refCount}_r2${suffix}` : `t2${suffix}`
+  const changed: string[] = []
+  const nodes = payload?.prompt
+  if (!nodes || typeof nodes !== 'object') return changed
+  const saveNode = /SaveImage|SaveVideo|VideoCombine|SaveAnimated/i
+  for (const nodeId of Object.keys(nodes)) {
+    const node = nodes[nodeId]
+    if (!node || typeof node !== 'object') continue
+    if (!saveNode.test(String(node.class_type || ''))) continue
+    const inputs = node.inputs
+    if (!inputs || typeof inputs.filename_prefix !== 'string') continue
+    const original = inputs.filename_prefix
+    const dirMatch = original.match(/^(juliu-output(?:\/video)?)\//i)
+    const dir = dirMatch ? `${dirMatch[1]}/` : ''
+    const next = `${dir}${token}`
+    if (next === original) continue
+    inputs.filename_prefix = next
+    changed.push(`${nodeId}: ${original} → ${next}`)
+  }
+  return changed
 }
 
 /** 老模板仍支持 {{prompt}} / {{negative}} / {{image}} 占位；没有占位符时交给输入映射处理。 */
@@ -1085,6 +1184,11 @@ async function doComfyPromptGenerate(opts: {
     )
   }
   opts.onProgress?.(`已注入：${writes.slice(0, 3).join('、')}`)
+
+  // 按本次参考数和功能类型覆盖保存节点的文件名前缀（t2i / t2v / N_r2i / N_r2v）
+  const namingKind = opts.kind === 'video' ? 'video' : 'image'
+  const naming = applyComfyOutputNaming(payload, namingKind, imageSources.length)
+  if (naming.length) opts.onProgress?.(`输出文件名前缀：${naming.map((s) => s.split(' → ')[1]).join('、')}`)
 
   // 上传图片成功后等待 1 秒再提交任务，避免 ComfyUI 侧文件尚未落盘
   if (suppliedImageBindings.length || hasPlaceholders) {
