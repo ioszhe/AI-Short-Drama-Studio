@@ -36,4 +36,12 @@ src/assets/ffmpeg/ffmpeg-core.esm.js
 src/assets/ffmpeg/ffmpeg-core.wasm
 /.dsh
 /scripts
+# 本地配置备份与 dsh/CVS 临时文件
+public/*.bak.*
+cordis.patch.yml.*
+# CodeGraph 本地数据（.codegraph/.gitignore 声明自身保留）
+.codegraph/*
+!.codegraph/.gitignore
+# 逆向导入工具备份
+tools/*.bak_*
 

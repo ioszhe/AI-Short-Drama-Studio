@@ -48,11 +48,13 @@ function localSecrets() {
 
 const tracked = execFileSync('git', ['ls-files', '-z'], { cwd: root })
   .toString('utf8').split('\0').filter(Boolean)
+// 桌面端默认配置，刻意随包分发（本地代理 + 自有 key），不视为泄漏
+const allowFiles = new Set(['public/juliu-desktop-settings.json'])
 const machineSecrets = localSecrets()
 const findings = []
 
 for (const relative of tracked) {
-  if (relative === 'package-lock.json' || binaryExt.test(relative)) continue
+  if (relative === 'package-lock.json' || binaryExt.test(relative) || allowFiles.has(relative)) continue
   const file = path.join(root, relative)
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) continue
   const text = fs.readFileSync(file, 'utf8')

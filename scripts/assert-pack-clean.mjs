@@ -76,7 +76,11 @@ const secrets = collectSecrets()
 const files = scanRoots.flatMap((dir) => walk(dir))
 const leaks = []
 
+// 桌面默认配置，刻意随包分发（本地代理 + 自有 key），与 assert-source-clean 的放行一致
+const allowFiles = new Set(['dist/juliu-desktop-settings.json', 'dist-electron/juliu-desktop-settings.json'])
+
 for (const file of files) {
+  if (allowFiles.has(path.relative(root, file))) continue
   const text = fs.readFileSync(file, 'utf8')
   for (const secret of secrets) {
     if (text.includes(secret.value)) {
