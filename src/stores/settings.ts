@@ -40,6 +40,8 @@ export interface ServiceEndpoint {
   adapter?: AdapterConfig
   /** 文档里写明的节点选项，例如出图 1K/2K */
   options?: ModelNodeOptions
+  /** 思考等级（仅 LLM 使用）：default/缺省=不传（模型自己决定），off=显式关闭思考，low/high/max 作为 reasoning_effort 发给网关 */
+  reasoningEffort?: 'default' | 'off' | 'low' | 'high' | 'max'
 }
 
 /** 一套已保存的接入（地址 + Key + 模型列表） */
@@ -244,7 +246,8 @@ function asEndpoint(ep: ServiceEndpoint): ServiceEndpoint {
     models: uniq(ep.models ?? []),
     provider: ep.provider,
     adapter: ep.adapter,
-    options: normalizeModelNodeOptions(ep.options)
+    options: normalizeModelNodeOptions(ep.options),
+    reasoningEffort: ep.reasoningEffort
   }
 }
 

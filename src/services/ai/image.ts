@@ -12,6 +12,7 @@
 import { getAIMode } from './client'
 import { getImageConfig, getAutoImageConfig } from './runtime'
 import { generateMockImage } from './mock'
+import { resolveRuntimeUrl } from './runtimeUrl'
 import {
   httpCustomImageGenerate,
   comfyPromptGenerate,
@@ -348,7 +349,7 @@ async function realSeedream(input: ImageGenInput): Promise<ImageGenOutput> {
     log(`→ Seedream 文生图 · ${model} · ${size}`)
   }
 
-  const resp = await fetch(`${baseUrl}/images/generations`, {
+  const resp = await fetch(`${resolveRuntimeUrl(baseUrl)}/images/generations`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -376,7 +377,7 @@ async function realLegacyGenerate(input: ImageGenInput): Promise<ImageGenOutput>
   }
 
   const fullPrompt = buildPrompt(input, false)
-  const resp = await fetch(`${baseUrl}/images/generations`, {
+  const resp = await fetch(`${resolveRuntimeUrl(baseUrl)}/images/generations`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -429,7 +430,7 @@ async function realLegacyEdit(input: ImageGenInput): Promise<ImageGenOutput> {
     form.append('image[]', blob, `ref_${i}.${ext}`)
   }
 
-  const resp = await fetch(`${baseUrl}/images/edits`, {
+  const resp = await fetch(`${resolveRuntimeUrl(baseUrl)}/images/edits`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}` },
     body: form,

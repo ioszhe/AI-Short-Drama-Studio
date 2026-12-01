@@ -26,8 +26,11 @@ const workflows = computed(() => [
 ])
 const labels = { image: '图片', video: '视频', other: '其他（仅收藏）' }
 const normalized = computed(() => {
+  const raw = normalizeComfyBaseUrl(url.value)
+  // /__proxy/ 相对地址（两端通用配置）直接放行
+  if (/^\/__proxy\//i.test(raw)) return raw
   try {
-    const u = new URL(normalizeComfyBaseUrl(url.value))
+    const u = new URL(raw)
     return /^https?:$/.test(u.protocol) && !u.username && !u.password && !u.search && !u.hash ? u.href.replace(/\/$/, '') : ''
   } catch { return '' }
 })

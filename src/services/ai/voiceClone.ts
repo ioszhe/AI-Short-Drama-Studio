@@ -1,5 +1,6 @@
 /** Qwen3-TTS 声音复刻与非实时合成。复用设置页中的百炼 TTS 地址和 API Key。 */
 import { getTtsConfig } from './runtime'
+import { resolveRuntimeUrl } from './runtimeUrl'
 import { normalizeForSpeech } from './tts'
 
 const CLONE_MODEL = 'qwen3-tts-vc-2026-01-22'
@@ -50,7 +51,7 @@ async function downloadAudio(url: string, signal?: AbortSignal): Promise<Blob> {
 async function request(path: string, body: unknown, signal?: AbortSignal): Promise<any> {
   const config = getTtsConfig()
   if (!config.apiKey.trim()) throw new Error('未配置百炼 API Key，请先到设置页配置“口播 TTS”')
-  const response = await fetch(`${apiRoot(config.baseUrl)}${path}`, {
+  const response = await fetch(`${apiRoot(resolveRuntimeUrl(config.baseUrl))}${path}`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${config.apiKey}`,

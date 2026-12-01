@@ -7,6 +7,7 @@ import {
   shell,
   protocol,
   Menu,
+  type MenuItemConstructorOptions,
   net,
   session
 } from 'electron'
@@ -23,6 +24,7 @@ import { isIP } from 'node:net'
 import http from 'node:http'
 import https from 'node:https'
 import { closeAppDb, getDbPath, kvGet, kvSet, openAppDb } from './sqlite'
+import { resolveProxyUrl } from '../shared/proxyMap'
 
 const mainDir = path.dirname(fileURLToPath(import.meta.url))
 
@@ -479,12 +481,75 @@ function createWindow() {
   })
 }
 
+/**
+ * 应用菜单：Reload / Force Reload / Toggle Developer Tools 用真实 role 实现，
+ * 由 Electron 原生派发到聚焦窗口，保证始终生效。
+ * Windows/Linux 下窗口仍是 autoHideMenuBar + 隐藏菜单栏（Alt 呼出），外观不变。
+ */
+function buildAppMenu(): void {
+  const isMac = process.platform === 'darwin'
+  const template: MenuItemConstructorOptions[] = [
+    ...(isMac
+      ? ([{ label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'quit' }] }] as MenuItemConstructorOptions[])
+      : []),
+    {
+      label: isMac ? '视图' : 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        ...(isMac ? [] : ([{ type: 'separator' }, { role: 'togglefullscreen' }] as MenuItemConstructorOptions[]))
+      ]
+    },
+    {
+      label: isMac ? '窗口' : 'Window',
+      submenu: [
+        { role: 'minimize' },
+        { role: 'zoom' },
+        ...(isMac ? ([{ type: 'separator' }, { role: 'front' }] as MenuItemConstructorOptions[]) : ([{ role: 'close' }] as MenuItemConstructorOptions[]))
+      ]
+    }
+  ]
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template))
+}
+
 app.whenReady().then(async () => {
-  Menu.setApplicationMenu(null)
+  buildAppMenu()
   const root = await loadStorageRoot()
   activeRoot = root
   await ensureDir(root)
   await openAppDb(root)
+
+  // dev 页（VITE_DEV_SERVER_URL）没有 CSP 时 Electron 会在控制台刷安全警告。
+  // 这里给 localhost 的 http 响应注入 CSP；'wasm-unsafe-eval' 是 ffmpeg.wasm 编译所需，
+  // 不会触发该警告（警告只针对缺失 CSP 或 'unsafe-eval'）。打包后走自定义协议，无需注入。
+  const DEV_CSP = [
+    "default-src 'self' aicut-app: aicuts: blob: data: file:",
+    "script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline' aicut-app: aicuts: blob:",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: aicut-app: aicuts: file: https:",
+    "media-src 'self' data: blob: aicut-app: aicuts: file: https:",
+    "font-src 'self' data: https:",
+    "connect-src 'self' ws: wss: http: https: blob: data: aicuts: aicut-app:",
+    "worker-src 'self' blob:",
+    "frame-src 'self' blob: data:"
+  ].join('; ')
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    if (/^http:\/\/(localhost|127\.0\.0\.1)/.test(details.url)) {
+      callback({
+        responseHeaders: {
+          ...details.responseHeaders,
+          'Content-Security-Policy': [DEV_CSP]
+        }
+      })
+    } else {
+      callback({})
+    }
+  })
 
   protocol.handle('aicut-app', appAssetResponse)
 
@@ -565,6 +630,46 @@ app.whenReady().then(async () => {
       if (existsSync(jsonPath)) out.push(path.join(root, d.name))
     }
     return out
+  })
+
+  // 统计保存目录的真实占用：逐个文件累加，返回明细供设置页展示
+  ipcMain.handle('desktop:measureDir', async (_e, target: string, depth = 2) => {
+    const acc = { bytes: 0, files: 0 }
+    const walk = async (dir: string, left: number) => {
+      let entries: any[]
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true })
+      } catch {
+        return
+      }
+      for (const e of entries) {
+        const full = path.join(dir, e.name)
+        if (e.isDirectory()) {
+          if (left > 0) await walk(full, left - 1)
+          continue
+        }
+        try {
+          const st = await fs.stat(full)
+          acc.bytes += st.size
+          acc.files++
+        } catch {
+          /* 统计失败的文件跳过 */
+        }
+      }
+    }
+    if (!existsSync(target)) return acc
+    await walk(target, Math.max(0, depth))
+    return acc
+  })
+
+  ipcMain.handle('desktop:listDirs', async (_e, target: string) => {
+    if (!existsSync(target)) return []
+    try {
+      const entries = await fs.readdir(target, { withFileTypes: true })
+      return entries.filter((e) => e.isDirectory()).map((e) => path.join(target, e.name))
+    } catch {
+      return []
+    }
   })
 
   ipcMain.handle('desktop:readText', async (_e, filePath: string) => {
@@ -760,7 +865,7 @@ app.whenReady().then(async () => {
     contentType?: string
     timeoutMs?: number
   }) => {
-    const url = String(opts?.url || '')
+    const url = resolveProxyUrl(String(opts?.url || ''))
     let parsed: URL
     try {
       parsed = new URL(url)
@@ -891,7 +996,7 @@ app.whenReady().then(async () => {
     body?: string
     timeoutMs?: number
   }) => {
-    const url = String(opts?.url || '')
+    const url = resolveProxyUrl(String(opts?.url || ''))
     let parsed: URL
     try {
       parsed = new URL(url)
@@ -952,7 +1057,7 @@ app.whenReady().then(async () => {
     body?: string
     timeoutMs?: number
   }) => {
-    const url = String(opts?.url || '')
+    const url = resolveProxyUrl(String(opts?.url || ''))
     let parsed: URL
     try {
       parsed = new URL(url)
@@ -1020,6 +1125,95 @@ app.whenReady().then(async () => {
       }
       throw error
     }
+  })
+
+  // FFmpeg core 按需缓存：首次使用从镜像下载到 userData，之后直接读缓存（省 32M 包体）
+  const FFMPEG_CORE_VERSION = '0.12.10'
+  const FFMPEG_CORE_MIRRORS = [
+    `https://registry.npmmirror.com/@ffmpeg/core@${FFMPEG_CORE_VERSION}/files/dist/esm`,
+    `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${FFMPEG_CORE_VERSION}/dist/esm`,
+    `https://unpkg.com/@ffmpeg/core@${FFMPEG_CORE_VERSION}/dist/esm`
+  ]
+
+  async function httpsDownloadFile(rawUrl: string, dest: string, redirectsLeft = 5): Promise<void> {
+    const parsed = await assertPublicHttpsUrl(rawUrl)
+    await new Promise<void>((resolve, reject) => {
+      const req = https.get(
+        parsed,
+        {
+          headers: {
+            Accept: '*/*',
+            'User-Agent': 'AI-Cut-Desktop/1.0'
+          },
+          timeout: 180_000
+        },
+        (res) => {
+          const status = res.statusCode || 0
+          const location = res.headers.location
+          if (status >= 300 && status < 400 && location) {
+            res.resume()
+            if (redirectsLeft <= 0) {
+              reject(new Error('下载重定向次数过多'))
+              return
+            }
+            httpsDownloadFile(new URL(location, parsed).toString(), dest, redirectsLeft - 1).then(resolve, reject)
+            return
+          }
+          if (status < 200 || status >= 300) {
+            res.resume()
+            reject(new Error(`下载失败 ${status}`))
+            return
+          }
+          const tmp = `${dest}.part`
+          const out = createWriteStream(tmp)
+          res.pipe(out)
+          out.on('finish', () => {
+            out.close(() => {
+              fs.rename(tmp, dest).then(resolve, reject)
+            })
+          })
+          out.on('error', reject)
+          res.on('error', reject)
+        }
+      )
+      req.on('error', reject)
+      req.on('timeout', () => req.destroy(new Error('下载超时')))
+    })
+  }
+
+  ipcMain.handle('desktop:ensureFFmpegCore', async () => {
+    const cacheDir = path.join(app.getPath('userData'), 'ffmpeg-cache')
+    const jsPath = path.join(cacheDir, 'ffmpeg-core.js')
+    const wasmPath = path.join(cacheDir, 'ffmpeg-core.wasm')
+    await fs.mkdir(cacheDir, { recursive: true })
+    const hasJs = existsSync(jsPath) && statSync(jsPath).size > 50_000
+    const hasWasm = existsSync(wasmPath) && statSync(wasmPath).size > 20_000_000
+    if (hasJs && hasWasm) return { jsPath, wasmPath, cached: true }
+
+    const cleanup = async (p: string) => {
+      for (const f of [p, `${p}.part`]) {
+        try {
+          await fs.unlink(f)
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+
+    let lastError: unknown = null
+    for (const base of FFMPEG_CORE_MIRRORS) {
+      try {
+        if (!hasJs) await httpsDownloadFile(`${base}/ffmpeg-core.js`, jsPath)
+        if (!hasWasm) await httpsDownloadFile(`${base}/ffmpeg-core.wasm`, wasmPath)
+        return { jsPath, wasmPath, cached: false }
+      } catch (error) {
+        lastError = error
+        if (!hasJs) await cleanup(jsPath)
+        if (!hasWasm) await cleanup(wasmPath)
+      }
+    }
+    const message = lastError instanceof Error ? lastError.message : String(lastError)
+    throw new Error(`FFmpeg core 下载失败（已尝试全部镜像）：${message}`)
   })
 
   function senderWin(e: Electron.IpcMainInvokeEvent) {

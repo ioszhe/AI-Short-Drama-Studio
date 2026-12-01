@@ -12,6 +12,7 @@
 
 import { getAIMode, callLLM } from './client'
 import { getMusicConfig } from './runtime'
+import { resolveRuntimeUrl } from './runtimeUrl'
 import type { Project, VisualStyle } from '@/types'
 
 export interface MusicGenInput {
@@ -170,7 +171,7 @@ async function realMinimaxMusic(prompt: string, model: string): Promise<MusicGen
 
   const format = 'mp3'
   log(`→ MiniMax ${model} instrumental`)
-  const resp = await fetch(`${baseUrl}/music_generation`, {
+  const resp = await fetch(`${resolveRuntimeUrl(baseUrl)}/music_generation`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

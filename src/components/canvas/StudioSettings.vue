@@ -35,6 +35,17 @@ const llmRouterModel = ref('')
 const llmRouterStatus = ref('')
 const llmRouterFailed = ref(false)
 
+/** 接入显示名取 host；同源代理相对地址取短名（/__proxy/magpie/v1 → magpie）。 */
+function routerHost(baseUrl: string): string {
+  const m = /^\/__proxy\/([^/]+)/i.exec(baseUrl)
+  if (m) return m[1]
+  try {
+    return new URL(baseUrl).host
+  } catch {
+    return baseUrl
+  }
+}
+
 function addLlmRouter() {
   llmRouterStatus.value = ''
   llmRouterFailed.value = false
@@ -48,7 +59,7 @@ function addLlmRouter() {
     if (existing) {
       settings.selectLlmModel(existing.id, model)
     } else {
-      settings.addLlm({ name: uniqueProfileName(settings.config.llms.map(p => p.name), new URL(baseUrl).host), baseUrl, apiKey, model, models: [model], provider: 'custom' })
+      settings.addLlm({ name: uniqueProfileName(settings.config.llms.map(p => p.name), routerHost(baseUrl)), baseUrl, apiKey, model, models: [model], provider: 'custom' })
     }
     llmRouterKey.value = ''
     llmRouterStatus.value = `已设为当前模型：${model}。请点右下角保存到本机。`
@@ -192,6 +203,15 @@ function patchAdapter(
         <label v-if="settings.config.llm.models?.length">当前模型
           <select :value="settings.config.llm.model" @change="settings.selectLlmModel(settings.config.activeLlmId, ($event.target as HTMLSelectElement).value)">
             <option v-for="model in settings.config.llm.models" :key="model" :value="model">{{ model }}</option>
+          </select>
+        </label>
+        <label>思考等级
+          <select :value="settings.config.llm.reasoningEffort || 'default'" @change="settings.patchLlm({ reasoningEffort: ($event.target as HTMLSelectElement).value as 'default' | 'off' | 'low' | 'high' | 'max' })">
+            <option value="default">默认（不传，模型自己决定）</option>
+            <option value="off">Off（关闭思考）</option>
+            <option value="low">low · 少想，出字快</option>
+            <option value="high">high · 多想</option>
+            <option value="max">max · 疯狂思考</option>
           </select>
         </label>
       </form>

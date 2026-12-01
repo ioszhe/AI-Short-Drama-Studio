@@ -9,7 +9,7 @@ import { desktop, isDesktop } from '@/services/desktop'
 import { parseJsonRobust } from '@/utils/jsonRepair'
 import { finalAnswerText } from './finalAnswer'
 import { mockLLM } from './mock'
-import { getAIMode, getLlmConfig, getVisionConfig } from './runtime'
+import { getAIMode, getEffectiveReasoningEffort, getLlmConfig, getVisionConfig } from './runtime'
 
 /** 统一输出上限：所有 LLM 请求固定发 32768，不再按调用场景压小。 */
 const MAX_OUTPUT_TOKENS = 32_768
@@ -35,6 +35,12 @@ export interface LLMRequest {
   jsonMode?: boolean
   /** 豆包会先思考再回答。只要正文时关掉，直接返回文本。 */
   disableThinking?: boolean
+  /** 抓包调试留档原始请求体（含思考等级参数），返回 { url, body } 供调用方原样显示/复制。 */
+  onDebugRequest?: (info: { url: string; body: string }) => void
+  /** 流式思考增量回调：web 走 SSE 实时逐块，桌面整包路径结束后一次性回调。 */
+  onReasoning?: (chunk: string) => void
+  /** 流式正文增量回调（提炼阶段的 JSON 等模型原始输出，仅供 UI 展示）。 */
+  onContent?: (chunk: string) => void
   signal?: AbortSignal
   timeoutMs?: number
 }
@@ -43,6 +49,10 @@ export interface LLMResponse {
   content: string
   model: string
   finishReason?: string
+  /** 模型思考过程（正文外的 reasoning），不进 content。 */
+  reasoning?: string
+  /** 本次请求的兜底提示（例如网关不认思考等级参数、已自动去掉重试）。 */
+  warning?: string
   usage?: {
     promptTokens: number
     completionTokens: number
@@ -153,6 +163,13 @@ const llmSerialQueues = new Map<string, Promise<unknown>>()
 /** chat/xx（Chat001 中继）与远端 vLLM 单模型（huihui-27b/heretic-9b）不支持并发：同模型请求串行排队执行，其他模型不受影响。 */
 const SERIAL_MODEL_RE = /^chat\/|^(huihui-27b|heretic-9b)$/
 
+/** 思考等级参数被网关拒绝且去掉重发仍失败时，在报错里点名原因，免得用户以为请求参数写错了。 */
+function effortAwareError(err: unknown, note?: string): unknown {
+  if (!note || !(err instanceof Error)) return err
+  err.message = `${err.message}（${note}）`
+  return err
+}
+
 export function callLLM(req: LLMRequest): Promise<LLMResponse> {
   const model = req.model?.trim() || (req.provider === 'vision' ? getVisionConfig() : getLlmConfig()).model
   if (!SERIAL_MODEL_RE.test(model)) return callLLMOnce(req)
@@ -173,6 +190,8 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
   const control = controlledSignal(req.signal, timeoutMs)
   const { baseUrl, apiKey, model: cfgModel } =
     req.provider === 'vision' ? getVisionConfig() : getLlmConfig()
+  // 思考等级只对语言模型生效（视觉接入走自己的配置，读不到该字段）。
+  const reasoningEffort = req.provider === 'vision' ? undefined : getEffectiveReasoningEffort()
   const model = req.model?.trim() || cfgModel
 
   if (!baseUrl || !apiKey) {
@@ -188,20 +207,110 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
   }
   /** 输出上限统一放开为 32768：不再按调用场景压小，防止推理模型把预算花在思考上或长文被截断。网关拒绝过大值时自动减半重试。 */
   body.max_tokens = MAX_OUTPUT_TOKENS
+  // 流式请求：长思考时非流式整包等待容易被网关/代理掐断；SSE 持续有数据可保活。
+  // 响应在 postOnce 里聚合回伪 JSON，后续解析代码零改动。
+  body.stream = true
   if (req.jsonMode) {
     body.response_format = { type: 'json_object' }
   }
   if (req.disableThinking && /volces\.com|doubao/i.test(`${baseUrl} ${model}`)) {
     body.thinking = { type: 'disabled' }
   }
+  // 思考等级：与画布智能体同语义。low/high/max 发 reasoning_effort；off 关闭思考（Qwen3 系模板）；
+  // default/缺省不传，模型自己决定。视觉接入走自己的配置，没有该字段时等于 default。
+  if (reasoningEffort === 'low' || reasoningEffort === 'high' || reasoningEffort === 'max') {
+    body.reasoning_effort = reasoningEffort
+  } else if (reasoningEffort === 'off') {
+    body.chat_template_kwargs = { enable_thinking: false }
+  }
+
+  /** 思考等级参数被网关拒绝后的提示，返回给上层用于提示用户。 */
+  let effortRejectNote: string | undefined
 
   const url = `${String(baseUrl).replace(/\/+$/, '')}/chat/completions`
 
+  /** SSE 聚合器：逐行喂 delta，拼出伪 JSON（{choices:[{message:{content},finish_reason}],model,usage,reasoning}），
+   *  让非流式解析代码原样复用；reasoning_content/reasoning 增量聚合并经 onReasoning 实时回调，不混进正文。 */
+  const createSseAgg = (onReasoning?: (chunk: string) => void, onContent?: (chunk: string) => void) => {
+    let content = ''
+    let reasoning = ''
+    let finish: string | undefined
+    let aggModel: string | undefined
+    let usage: unknown
+    const feed = (line: string) => {
+      const t = line.trim()
+      if (!t.startsWith('data:')) return
+      const chunk = t.slice(5).trim()
+      if (!chunk || chunk === '[DONE]') return
+      try {
+        const j = JSON.parse(chunk) as {
+          model?: string
+          usage?: unknown
+          choices?: Array<{ delta?: { content?: unknown; reasoning_content?: unknown; reasoning?: unknown }; finish_reason?: string }>
+        }
+        aggModel = aggModel || j.model
+        usage = j.usage || usage
+        const choice = j.choices?.[0]
+        const delta = choice?.delta
+        if (typeof delta?.content === 'string') {
+          content += delta.content
+          if (onContent) onContent(delta.content)
+        }
+        const r = typeof delta?.reasoning_content === 'string' ? delta.reasoning_content : typeof delta?.reasoning === 'string' ? delta.reasoning : ''
+        if (r && onReasoning) onReasoning(r)
+        if (r) reasoning += r
+        if (choice?.finish_reason) finish = choice.finish_reason
+      } catch {
+        // 非 JSON 行（注释/空行）跳过
+      }
+    }
+    const result = (): Record<string, unknown> => ({
+      model: aggModel,
+      usage,
+      reasoning,
+      choices: [{ message: { content }, finish_reason: finish }]
+    })
+    return { feed, result }
+  }
+
+  /** 整包 SSE 文本一次性聚合（桌面 llmFetch 路径）；onReasoning/onContent 结束后回调全量。 */
+  const sseAggregate = (
+    text: string,
+    onReasoning?: (chunk: string) => void,
+    onContent?: (chunk: string) => void
+  ): Record<string, unknown> => {
+    const agg = createSseAgg(onReasoning, onContent)
+    for (const line of text.split('\n')) agg.feed(line)
+    return agg.result()
+  }
+
+  /** 思考等级相关字段：本网关实际发出去的那几个 key，用于失败时判断是不是档位参数不被认。 */
+  const effortKeysIn = (payload: Record<string, unknown>) =>
+    ['reasoning_effort', 'chat_template_kwargs', 'thinking'].filter((k) => k in payload)
+
+  /** 思考等级参数被网关拒绝（400/422 且报错点名这些字段）时，去掉参数重发一次：
+   *  非推理模型 / 老版中继不认 reasoning_effort、返回 {"error":"Unsupported param: none"} 之类不会让整次调用失败。 */
+  const isEffortReject = (status: number, errText: string, payload: Record<string, unknown>) =>
+    (status === 400 || status === 422 || status === 500) &&
+    effortKeysIn(payload).length > 0 &&
+    /reasoning|reasoning_effort|effort|thinking|chat_template|unsupported|not supported|unknown|unexpected param|invalid value|extra field|unrecognized/i.test(
+      errText
+    )
+
   const postOnce = async (
     payload: Record<string, unknown>,
-    signal = control.signal
+    signal = control.signal,
+    onReasoning?: (chunk: string) => void,
+    onContent?: (chunk: string) => void
   ): Promise<LlmHttpResult> => {
     const payloadBody = JSON.stringify(payload)
+    if (req.onDebugRequest) {
+      try {
+        req.onDebugRequest({ url, body: payloadBody })
+      } catch {
+        // 调试回调异常不影响主流程
+      }
+    }
     const authorization = `Bearer ${apiKey}`
     if (isDesktop() && typeof desktop().llmFetch === 'function') {
       const res = await withAbort(
@@ -217,7 +326,10 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
         ok: res.ok,
         status: res.status,
         errText: res.ok ? '' : res.text,
-        json: async () => JSON.parse(res.text || '{}')
+        json: async () =>
+          payload.stream
+            ? sseAggregate(res.text || '', onReasoning, onContent)
+            : JSON.parse(res.text || '{}')
       }
     }
     const resp = await fetch(url, {
@@ -230,7 +342,34 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
       signal
     })
     const errText = resp.ok ? '' : await resp.text()
-    return { ok: resp.ok, status: resp.status, errText, json: () => resp.json() }
+    // web 流式路径：带 onReasoning/onContent 时逐块读 SSE，思考与正文增量实时回调（连接持续有数据，天然保活）。
+    if (payload.stream && resp.ok && (onReasoning || onContent) && resp.body) {
+      const agg = createSseAgg(onReasoning, onContent)
+      const reader = resp.body.getReader()
+      const decoder = new TextDecoder()
+      let buf = ''
+      try {
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          buf += decoder.decode(value, { stream: true })
+          const lines = buf.split('\n')
+          buf = lines.pop() ?? ''
+          for (const line of lines) agg.feed(line)
+        }
+        if (buf) agg.feed(buf)
+      } catch (e) {
+        // 读流中断交给上层按网络错误重试
+        throw e
+      }
+      return { ok: true, status: resp.status, errText: '', json: async () => agg.result() }
+    }
+    return {
+      ok: resp.ok,
+      status: resp.status,
+      errText,
+      json: () => (payload.stream && resp.ok ? resp.text().then((t) => sseAggregate(t, onReasoning, onContent)) : resp.json())
+    }
   }
 
   const post = async (
@@ -241,7 +380,7 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
     for (let attempt = 0; attempt < 3; attempt++) {
       throwIfAborted(signal)
       try {
-        const result = await postOnce(payload, signal)
+        const result = await postOnce(payload, signal, req.onReasoning, req.onContent)
         if (result.ok || !shouldRetryHttp(result.status) || attempt === 2) return result
         last = new Error(`[LLM] ${result.status} ${result.errText}`)
       } catch (e) {
@@ -255,6 +394,15 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
 
   try {
     let { ok, status, errText, json } = await post(body)
+    // 思考等级参数兜底：网关嫌弃 reasoning_effort / chat_template_kwargs 时去掉再发，别让整次对话挂掉。
+    if (!ok && isEffortReject(status, errText, body)) {
+      const degraded = effortKeysIn(body).join('、')
+      delete body.reasoning_effort
+      delete body.chat_template_kwargs
+      delete body.thinking
+      effortRejectNote = `网关不认思考等级参数（${degraded}），已去掉后重试`
+      ;({ ok, status, errText, json } = await post(body))
+    }
     // 网关拒绝过大的 max_tokens 时自动减半重试（32768 → 16384 → 8192）。
     while (!ok && Number(body.max_tokens) > 8192 && /max.?tokens|context.?length|too.?large|exceed/i.test(errText)) {
       body.max_tokens = Math.floor(Number(body.max_tokens) / 2)
@@ -283,13 +431,13 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
       delete body.thinking
       ;({ ok, status, errText, json } = await post(body))
     }
-    if (!ok) throw llmHttpError(status, errText, baseUrl, req.provider)
+    if (!ok) throw effortAwareError(llmHttpError(status, errText, baseUrl, req.provider), effortRejectNote)
     let data = await json()
     let content = finalAnswerText(data.choices?.[0]?.message?.content)
     if (!content.trim() && body.response_format) {
       delete body.response_format
       ;({ ok, status, errText, json } = await post(body))
-      if (!ok) throw llmHttpError(status, errText, baseUrl, req.provider)
+      if (!ok) throw effortAwareError(llmHttpError(status, errText, baseUrl, req.provider), effortRejectNote)
       data = await json()
       content = finalAnswerText(data.choices?.[0]?.message?.content)
     }
@@ -322,10 +470,18 @@ async function callLLMOnce(req: LLMRequest): Promise<LLMResponse> {
     if (!content) throw new Error(data.choices?.[0]?.finish_reason === 'length'
       ? '模型用完了输出额度，但未返回正式答案。请提高网关的输出额度或换用模型。'
       : '模型未返回正式答案；思考过程不会作为正文使用。请重试或切换模型。')
+    const reasoningText = String(
+      data.reasoning ??
+        data.choices?.[0]?.message?.reasoning_content ??
+        data.choices?.[0]?.message?.reasoning ??
+        ''
+    ).trim()
     return {
       content,
       model: data.model ?? model,
       finishReason: data.choices?.[0]?.finish_reason ?? undefined,
+      reasoning: reasoningText || undefined,
+      warning: effortRejectNote,
       usage: data.usage
         ? {
             promptTokens: data.usage.prompt_tokens,

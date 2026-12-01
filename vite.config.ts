@@ -3,6 +3,7 @@ import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 import path from 'node:path'
 import electron from 'vite-plugin-electron/simple'
+import { CORS_PROXY_TARGETS } from './shared/proxyMap'
 
 /** Packaged builds must not inline this machine's .env keys or endpoints. */
 const packEnvDir = path.join(__dirname, 'scripts/pack-env')
@@ -21,18 +22,7 @@ function stripMachineEnvOnPack(): Plugin {
 
 // Web 模式浏览器直连外部 AI 服务会撞 CORS；统一走 vite 服务端同源反向代理。
 // 代理路径 /__proxy/<短名>/<原路径> → target/<原路径>，rewrite 只去掉短名前缀。
-const CORS_PROXY_TARGETS: Record<string, string> = {
-  '/__proxy/aigc': 'http://8.219.59.82',
-  // ComfyUI 换用 gate 域名后，同样走同源代理绕开 CORS
-  '/__proxy/gate': 'https://gate-sg.s1-stg.top',
-  '/__proxy/ark': 'https://ark.cn-beijing.volces.com',
-  '/__proxy/deepseek': 'https://api.deepseek.com',
-  '/__proxy/dashscope': 'https://dashscope.aliyuncs.com',
-  '/__proxy/minimax': 'https://api.minimaxi.com',
-  '/__proxy/autodl': 'https://autodl.art',
-  // /__proxy/magpie → http://127.0.0.1:3425；magpie 不给 OPTIONS 预检，浏览器直连必被 CORS 拦
-  '/__proxy/magpie': 'http://127.0.0.1:3425'
-}
+// 映射表与 Electron 主进程共用 shared/proxyMap.ts，避免两处漂移。
 const corsProxy = Object.fromEntries(
   Object.entries(CORS_PROXY_TARGETS).map(([prefix, target]) => [
     prefix,
@@ -40,6 +30,10 @@ const corsProxy = Object.fromEntries(
       target,
       changeOrigin: true,
       secure: false,
+      // 上游 WAF 对带 Sec-Fetch-Site: cross-site 的请求直接 403（空 body）。
+      // 当页面 origin 与接入 baseUrl 不一致（如页面开在 localhost 而配置写 127.0.0.1）时，
+      // 浏览器必带 cross-site。这里统一改写为 same-origin，由代理替浏览器同源化。
+      headers: { 'sec-fetch-site': 'same-origin' },
       rewrite: (p: string) => {
         let rest = p.replace(prefix, '') || '/'
         // 网关把 ComfyUI 挂在 /aigc001 下（旧 IP 与 gate 域名同源服务）。若前端 baseUrl

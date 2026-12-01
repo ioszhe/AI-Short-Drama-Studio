@@ -34,6 +34,17 @@ export interface ComfyQuickAddResult {
 export function normalizeComfyBaseUrl(raw: string): string {
   let u = String(raw || '').trim()
   if (!u) return ''
+  // /__proxy/ 相对地址（两端通用配置）直接放行，不做 http:// 补全
+  if (/^\/__proxy\//i.test(u)) {
+    return u
+      .replace(/\/+$/, '')
+      .replace(/\/upload\/image$/i, '')
+      .replace(/\/prompt$/i, '')
+      .replace(/\/system_stats$/i, '')
+      .replace(/\/history(\/.*)?$/i, '')
+      .replace(/\/view(\?.*)?$/i, '')
+      .replace(/\/+$/, '')
+  }
   if (!/^https?:\/\//i.test(u)) u = `http://${u}`
   u = u.replace(/\/+$/, '')
   // 去掉误粘的 Comfy 路径

@@ -10,6 +10,7 @@
 import { getAIMode } from './client'
 import { spokenTextOnly } from './dialogue'
 import { getTtsConfig } from './runtime'
+import { resolveRuntimeUrl } from './runtimeUrl'
 
 export interface TTSInput {
   text: string
@@ -359,7 +360,7 @@ export async function generateSpeech(input: TTSInput): Promise<TTSOutput> {
     return { blob, mimeType: blob.type, model: 'mock-tts' }
   }
 
-  const apiRoot = speechApiRoot(cfg.baseUrl)
+  const apiRoot = speechApiRoot(resolveRuntimeUrl(cfg.baseUrl))
   const errors: string[] = []
 
   try {
