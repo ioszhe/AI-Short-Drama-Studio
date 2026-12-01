@@ -498,7 +498,7 @@ async function moveSelectedLibrary() {
       </nav>
       <div class="side-foot">
         <ThemeToggle />
-        <a href="https://github.com/JerrIsTheBesta/AI-Short-Drama-Studio" target="_blank" rel="noreferrer">
+        <a href="https://github.com/ioszhe/AI-Short-Drama-Studio" target="_blank" rel="noreferrer">
           <HomeIcon name="github" :size="16" />
           <span class="nav-label">去 GitHub</span>
         </a>

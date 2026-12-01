@@ -2,7 +2,7 @@
 
 > 本地优先、模型自由接入的开源 AI 视频创作工作台。
 
-[![Latest Release](https://img.shields.io/github/v/release/JerrIsTheBesta/AI-Short-Drama-Studio?label=最新版&color=5865f2)](https://github.com/JerrIsTheBesta/AI-Short-Drama-Studio/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/ioszhe/AI-Short-Drama-Studio?label=最新版&color=5865f2)](https://github.com/ioszhe/AI-Short-Drama-Studio/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883.svg)](https://vuejs.org/)
 [![Electron](https://img.shields.io/badge/Electron-Windows-47848f.svg)](https://www.electronjs.org/)
@@ -19,7 +19,7 @@
 
 不想配置开发环境的 Windows 用户，可以直接下载安装包：
 
-### [下载最新版剧流 Studio](https://github.com/JerrIsTheBesta/AI-Short-Drama-Studio/releases/latest)
+### [下载最新版剧流 Studio](https://github.com/ioszhe/AI-Short-Drama-Studio/releases/latest)
 
 在 Release 页面下载 `Studio.Setup.*.exe`，双击安装即可，无需安装 Node.js、npm 或 FFmpeg。
 
@@ -147,7 +147,7 @@
 ### 安装并运行桌面版
 
 ```bash
-git clone https://github.com/JerrIsTheBesta/AI-Short-Drama-Studio.git
+git clone https://github.com/ioszhe/AI-Short-Drama-Studio.git
 cd AI-Short-Drama-Studio
 npm ci
 ```
@@ -228,7 +228,7 @@ src/
 
 - [贡献指南](CONTRIBUTING.md)
 - [更新日志](CHANGELOG.md)
-- [最新版本](https://github.com/JerrIsTheBesta/AI-Short-Drama-Studio/releases/latest)
+- [最新版本](https://github.com/ioszhe/AI-Short-Drama-Studio/releases/latest)
 
 ## License
 
