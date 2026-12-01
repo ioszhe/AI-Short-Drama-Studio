@@ -12,6 +12,7 @@ import ScriptsView from './ScriptsView.vue'
 import { isDesktop, desktop } from '@/services/desktop'
 import { pickCoverAssetId, projectCoverUrl } from '@/services/storage'
 import { pickLocalFiles } from '@/utils/pickLocalFiles'
+import { exportProjectToFile } from '@/services/projectExport'
 import { openLightbox } from '@/composables/useLightbox'
 
 const router = useRouter()
@@ -235,6 +236,37 @@ function deleteProject(id: string) {
   toast.success('项目已删除')
 }
 
+const exportingId = ref<string | null>(null)
+const exportingTextId = ref<string | null>(null)
+
+/** 全量导出：项目 + 素材 base64 + 缩略图 + 剧本 */
+async function exportProject(id: string) {
+  if (exportingId.value) return
+  exportingId.value = id
+  try {
+    await exportProjectToFile(id)
+    toast.success('项目已导出（含素材与剧本）')
+  } catch (e: any) {
+    toast.error('导出失败：' + (e?.message || '未知错误'))
+  } finally {
+    exportingId.value = null
+  }
+}
+
+/** 只导架构：分镜/人物/场景的提示词与设置，不含任何素材二进制 */
+async function exportProjectText(id: string) {
+  if (exportingTextId.value) return
+  exportingTextId.value = id
+  try {
+    await exportProjectToFile(id, { textOnly: true })
+    toast.success('已导出项目架构与提示词（不含素材）')
+  } catch (e: any) {
+    toast.error('导出失败：' + (e?.message || '未知错误'))
+  } finally {
+    exportingTextId.value = null
+  }
+}
+
 async function openProjectFolder(projectId?: string) {
   if (!isDesktop()) return
   const target = projectId
@@ -439,9 +471,6 @@ async function moveSelectedLibrary() {
         <span class="nav-label">剧流 Studio</span>
       </button>
       <nav class="side-links" aria-label="首页导航">
-        <button type="button" @click="router.push('/studio')">
-          <HomeIcon name="canvas" :size="18" /><span class="nav-label">返回画布</span>
-        </button>
         <button type="button" :class="{ on: nav === 'home' }" @click="nav = 'home'">
           <HomeIcon name="home" :size="18" /><span class="nav-label">首页</span>
         </button>
@@ -677,6 +706,22 @@ async function moveSelectedLibrary() {
                   @click="openProjectFolder(p.id)"
                 >
                   <HomeIcon name="folder" :size="16" />
+                </button>
+                <button
+                  class="proj-folder"
+                  title="导出项目（含素材）"
+                  :disabled="exportingId === p.id"
+                  @click="exportProject(p.id)"
+                >
+                  <HomeIcon name="download" :size="16" />
+                </button>
+                <button
+                  class="proj-folder"
+                  title="只导架构与提示词（不含素材，体积小）"
+                  :disabled="exportingTextId === p.id"
+                  @click="exportProjectText(p.id)"
+                >
+                  <HomeIcon name="script" :size="16" />
                 </button>
                 <button
                   class="proj-del"

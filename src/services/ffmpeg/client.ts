@@ -15,11 +15,12 @@
 
 import { FFmpeg } from '@ffmpeg/ffmpeg'
 import { fetchFile, toBlobURL } from '@ffmpeg/util'
-// 用 Vite ?url import 拿到本地 core 文件的 URL
+// 桌面版：只打包 core.js（112KB），32M 的 wasm 首次使用时由主进程从镜像下载并缓存到 userData
+// 浏览器版：走 CDN 源
+// 用 Vite ?url import 拿到本地 core js 的 URL
 // 之前放 public/ 被 Vite 禁止从 source code 引用（"cannot be imported from source code"）
 // 移到 src/assets/ 用 ?url 解决
 import coreJsUrl from '@/assets/ffmpeg/ffmpeg-core.esm.js?url'
-import coreWasmUrl from '@/assets/ffmpeg/ffmpeg-core.wasm?url'
 
 let _ffmpeg: FFmpeg | null = null
 let _loading: Promise<FFmpeg> | null = null
@@ -31,14 +32,6 @@ const CORE_VERSION = '0.12.10'
  *       module worker 不支持 importScripts（UMD 用），必须用 ESM 版才能 dynamic import
  */
 const CDN_SOURCES = [
-  {
-    name: '本地',
-    base: '(vite ?url)',
-    urls: {
-      js: coreJsUrl,
-      wasm: coreWasmUrl
-    }
-  },
   {
     name: 'jsDelivr',
     base: `https://cdn.jsdelivr.net/npm/@ffmpeg/core@${CORE_VERSION}/dist/esm`,
@@ -159,6 +152,28 @@ export async function getFFmpeg(
     })
 
     log('探测 FFmpeg 核心源...')
+
+    // 桌面版：优先用主进程下载缓存的 core（离线可用），失败再回退 CDN
+    if (window.desktop?.isDesktop) {
+      try {
+        log('桌面版：准备 FFmpeg core（首次使用会从镜像下载，约 32M）')
+        const core = await window.desktop.ensureFFmpegCore()
+        log(core.cached ? '✓ 已有本地缓存' : '✓ 下载完成并已缓存')
+        const wasmBuf = await window.desktop.readBuffer(core.wasmPath)
+        const wasmBlobUrl = URL.createObjectURL(new Blob([wasmBuf], { type: 'application/wasm' }))
+        log('初始化 FFmpeg core...')
+        await ffmpeg.load({
+          coreURL: coreJsUrl,
+          wasmURL: wasmBlobUrl
+        })
+        log('FFmpeg 就绪')
+        _ffmpeg = ffmpeg
+        return ffmpeg
+      } catch (e: any) {
+        log(`本地缓存加载失败，回退 CDN：${e?.message || e}`)
+      }
+    }
+
     const src = await pickBestSource(log)
     if (!src) {
       throw new Error(

@@ -6,6 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="剧流 Studio：从文案到视频，画布上完成分镜、配图与合成" />
     <title>剧流 Studio</title>
+    <script>
+      // 启动防闪：Vue 挂载前先按已保存的主题设 data-theme，并把 html 背景直接铺成画布色（浅 #e8edf4 / 深 #06080b）
+      try {
+        var s = JSON.parse(localStorage.getItem('ai-cut:settings') || '{}')
+        var t = s && s.theme === 'light' ? 'light' : 'dark'
+        document.documentElement.dataset.theme = t
+        document.documentElement.style.background = t === 'light' ? '#e8edf4' : '#06080b'
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

@@ -144,26 +144,36 @@ export async function deleteProject(id: string): Promise<void> {
 
 let saveAssetChain: Promise<void> = Promise.resolve()
 
+/** 桌面端：把素材写进指定项目目录（manifest + 文件 + 缩略图）。导入项目时用。 */
+export async function saveAssetToDir(
+  dir: string,
+  asset: Asset,
+  blob: Blob,
+  thumbBlob?: Blob
+): Promise<void> {
+  const ext = extOf(asset)
+  const rel = `assets/${kindFolder(asset.kind)}/${asset.id}.${ext}`
+  const abs = await desktop().join(dir, rel)
+  await desktop().writeBuffer(abs, await bufferFromBlob(blob))
+  const stored: Asset = { ...toPlain(asset), fileRelPath: rel }
+  if (thumbBlob) {
+    const tRel = `thumbs/${asset.id}.jpg`
+    const tAbs = await desktop().join(dir, tRel)
+    await desktop().writeBuffer(tAbs, await bufferFromBlob(thumbBlob))
+  }
+  const list = await loadManifest(dir)
+  const idx = list.findIndex((a) => a.id === asset.id)
+  if (idx >= 0) list[idx] = stored
+  else list.unshift(stored)
+  await saveManifest(dir, list)
+  if (dir === activeDir) assetCache = list
+}
+
 export async function saveAsset(asset: Asset, blob: Blob, thumbBlob?: Blob): Promise<void> {
   const run = async () => {
     const dir = activeDir
     if (!dir) throw new Error('没有打开的项目目录，无法存素材')
-    const ext = extOf(asset)
-    const rel = `assets/${kindFolder(asset.kind)}/${asset.id}.${ext}`
-    const abs = await desktop().join(dir, rel)
-    await desktop().writeBuffer(abs, await bufferFromBlob(blob))
-    const stored: Asset = { ...toPlain(asset), fileRelPath: rel }
-    if (thumbBlob) {
-      const tRel = `thumbs/${asset.id}.jpg`
-      const tAbs = await desktop().join(dir, tRel)
-      await desktop().writeBuffer(tAbs, await bufferFromBlob(thumbBlob))
-    }
-    const list = await loadManifest(dir)
-    const idx = list.findIndex((a) => a.id === asset.id)
-    if (idx >= 0) list[idx] = stored
-    else list.unshift(stored)
-    await saveManifest(dir, list)
-    assetCache = list
+    await saveAssetToDir(dir, asset, blob, thumbBlob)
   }
   const next = saveAssetChain.then(run, run)
   saveAssetChain = next.catch(() => undefined)
@@ -197,6 +207,11 @@ export async function loadThumbBlob(id: string): Promise<Blob | undefined> {
 export async function saveThumb(id: string, blob: Blob): Promise<void> {
   const dir = activeDir
   if (!dir) return
+  await saveThumbToDir(dir, id, blob)
+}
+
+/** 桌面端：把缩略图写进指定项目目录。导入项目时用。 */
+export async function saveThumbToDir(dir: string, id: string, blob: Blob): Promise<void> {
   const abs = await desktop().join(dir, 'thumbs', `${id}.jpg`)
   await desktop().writeBuffer(abs, await bufferFromBlob(blob))
 }
@@ -223,8 +238,80 @@ export async function listAssets(): Promise<Asset[]> {
   return [...assetCache].sort((a, b) => b.createdAt - a.createdAt)
 }
 
+
+/** 磁盘剩余空间（MB 级精度即可，失败时退回一个宽松参考值） */
+async function diskQuota(used: number): Promise<number> {
+  const fallback = Math.max(used * 4, 2 * 1024 * 1024 * 1024)
+  try {
+    const nav = navigator as any
+    if (nav.storage?.estimate) {
+      const e = await nav.storage.estimate()
+      if (e?.quota && e.quota > used) return e.quota
+    }
+  } catch {
+    /* 拿不到就用参考值 */
+  }
+  return fallback
+}
+
+/**
+ * 桌面端真实占用：按保存目录逐个文件累加，不再读浏览器 origin 的估算值。
+ * quota 用磁盘剩余空间（浏览器拿不到，给个足够大的参考值让进度条有意义）。
+ */
 export async function estimateStorage(): Promise<{ usage: number; quota: number }> {
-  return { usage: 0, quota: 0 }
+  const api = desktop()
+  if (!api.measureDir) return { usage: 0, quota: 0 }
+  try {
+    const root = await api.getRoot()
+    const { bytes } = await api.measureDir(root, 6)
+    const quota = await diskQuota(bytes)
+    return { usage: bytes, quota }
+  } catch {
+    return { usage: 0, quota: 0 }
+  }
+}
+
+/** 统计单个子目录（项目 / 公共库 / 剧本库）的占用 */
+export async function measureSubdir(name: string): Promise<{ bytes: number; files: number }> {
+  const api = desktop()
+  if (!api.measureDir) return { bytes: 0, files: 0 }
+  const root = await api.getRoot()
+  const target = await api.join(root, name)
+  return api.measureDir(target, 6)
+}
+
+/**
+ * 统计根目录里既不是项目、也不属于公共库与剧本库的部分
+ * （app.db、settings.json、_trash 等），用于把「项目」体积算准。
+ */
+export async function measureOtherDirs(): Promise<{ bytes: number; files: number }> {
+  const api = desktop()
+  if (!api.measureDir || !api.listProjectDirs) return { bytes: 0, files: 0 }
+  const root = await api.getRoot()
+  if (!(await api.exists(root))) return { bytes: 0, files: 0 }
+  const projectDirs = new Set(await api.listProjectDirs())
+  let bytes = 0
+  let files = 0
+  try {
+    const entries = await readDirs(root)
+    for (const dir of entries) {
+      if (projectDirs.has(dir)) continue
+      const name = dir.split(/[\\/]/).pop() || ''
+      if (name === '_library' || name === '_scripts') continue
+      const measured = await api.measureDir(dir, 6)
+      bytes += measured.bytes
+      files += measured.files
+    }
+  } catch {
+    return { bytes: 0, files: 0 }
+  }
+  return { bytes, files }
+}
+
+async function readDirs(root: string): Promise<string[]> {
+  const api = desktop()
+  if (!api.listDirs) return []
+  return api.listDirs(root)
 }
 
 export async function assetAbsPath(id: string): Promise<string | undefined> {

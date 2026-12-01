@@ -8,7 +8,27 @@ import ZealmanSettings from '@/components/settings/ZealmanSettings.vue'
 import ComfySettings from '@/components/settings/ComfySettings.vue'
 import AutodlSettings from '@/components/settings/AutodlSettings.vue'
 import Tag from '@/components/common/Tag.vue'
-import { estimateStorage } from '@/services/storage'
+import {
+  countAssets,
+  estimateStorage,
+  storageBreakdown,
+  wipeAllData,
+  type StorageBreakdown
+} from '@/services/storage'
+import {
+  ALL_CAPABILITIES,
+  CAPABILITIES,
+  describeBackup,
+  downloadConfigBackup,
+  pickConfigBackupFile,
+  parseConfigBackup,
+  buildConfigBackup,
+  applyConfigBackup,
+  resetAIConfig,
+  type ConfigBackupFile,
+  type ConfigCapability
+} from '@/services/configBackup'
+import { importProjectFile, type ImportSummary } from '@/services/projectExport'
 import { isFFmpegReady, getFFmpeg, resetFFmpeg } from '@/services/ffmpeg'
 import { desktop, isDesktop } from '@/services/desktop'
 import {
@@ -25,6 +45,12 @@ const assets = useAssetsStore()
 const toast = useToastStore()
 
 const storage = ref<{ usage: number; quota: number }>({ usage: 0, quota: 0 })
+const breakdown = ref<StorageBreakdown | null>(null)
+const wiping = ref(false)
+const configBusy = ref(false)
+const pendingImport = ref<ConfigBackupFile | null>(null)
+const importCaps = ref<ConfigCapability[]>(ALL_CAPABILITIES)
+const importFileLabel = ref('')
 const ffmpegReady = ref(isFFmpegReady())
 const ffmpegLoading = ref(false)
 const grantingAccess = ref(false)
@@ -94,9 +120,18 @@ const assistantTargetsReady = computed(() =>
 )
 
 onMounted(async () => {
-  await settings.ensureHydrated()
-  storage.value = await estimateStorage()
-  await assets.refresh()
+  try {
+    await settings.ensureHydrated()
+  } catch (err) {
+    console.warn('[settings] 配置读取失败', err)
+  }
+  await refreshStorage()
+  try {
+    await assets.refresh()
+  } catch (err) {
+    // 素材索引读失败时保留 countAssets() 的结果，不要把整页带崩
+    console.warn('[settings] 素材列表刷新失败', err)
+  }
   if (isDesktop()) {
     try {
       storageRoot.value = await desktop().getRoot()
@@ -255,38 +290,189 @@ async function exportProjectData() {
   toast.success('已导出项目数据')
 }
 
-function importProjectData() {
+/**
+ * 从文件导入。支持多选：
+ * - 单个项目架构文件（* -架构.json，只有结构没有素材）
+ * - 单个项目全量文件（含 base64 素材）
+ * - 旧的全量备份（{ projects: [...] }）
+ * 逐个导入并汇总，一个文件坏了不影响其它文件。
+ */
+async function importProjectData() {
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = '.json'
+  input.accept = '.json,application/json'
+  input.multiple = true
   input.onchange = async () => {
-    const file = input.files?.[0]
-    if (!file) return
-    try {
-      const text = await file.text()
-      const data = JSON.parse(text)
-      if (Array.isArray(data.projects)) {
-        for (const p of data.projects) {
-          await import('@/services/storage').then((m) => m.saveProject(p))
-        }
-        await project.refreshList()
-        toast.success(`已导入 ${data.projects.length} 个项目`)
-      } else {
-        toast.error('文件格式不对')
+    const files = Array.from(input.files ?? [])
+    if (!files.length) return
+    const total: ImportSummary = { projects: 0, assets: 0, thumbs: 0, scripts: 0 }
+    const failures: string[] = []
+    for (const file of files) {
+      try {
+        const one = await importProjectFile(file)
+        total.projects += one.projects
+        total.assets += one.assets
+        total.thumbs += one.thumbs
+        total.scripts += one.scripts
+      } catch (e: any) {
+        failures.push(`${file.name}：${e?.message || '格式不对'}`)
       }
-    } catch (e: any) {
-      toast.error('导入失败：' + e.message)
     }
+    await project.refreshList()
+    const parts = [`项目 ${total.projects} 个`]
+    if (total.assets) parts.push(`素材 ${total.assets} 个`)
+    if (total.thumbs) parts.push(`缩略图 ${total.thumbs} 个`)
+    if (total.scripts) parts.push(`剧本 ${total.scripts} 篇`)
+    if (total.projects && !total.assets) parts.push('只有架构与提示词，素材需重新生成')
+    if (total.projects) toast.success(`已导入：${parts.join('、')}（同 id 覆盖）`)
+    if (failures.length) toast.error(`有 ${failures.length} 个文件没导进来：${failures.join('；')}`)
   }
   input.click()
 }
 
-async function clearAll() {
-  if (!confirm('确定要清空所有项目数据吗？素材也会被一起删除，无法恢复！')) return
-  for (const p of project.allProjects) {
-    await project.remove(p.id)
+async function refreshStorage() {
+  // 三块统计互不依赖，分别兜底：任何一块失败都不该让整页挂掉
+  try {
+    storage.value = await estimateStorage()
+  } catch (err) {
+    console.warn('[settings] 用量统计失败', err)
   }
-  toast.success('已清空')
+  try {
+    breakdown.value = await storageBreakdown()
+  } catch (err) {
+    console.warn('[settings] 分区统计失败', err)
+  }
+  try {
+    assetStats.value = await countAssets()
+  } catch (err) {
+    console.warn('[settings] 素材统计失败', err)
+  }
+}
+
+/** 清空所有数据：项目 + 公共素材库 + 剧本库 + 缓存，并当场刷新用量，避免「清了还显示占着」 */
+async function clearAll() {
+  if (wiping.value) return
+  const ok = confirm(
+    '确定要清空所有数据吗？\n\n会删除：全部项目、公共素材库（图片 / 视频 / 音频）、剧本库。\n不会删除：模型接入配置与 Key（需要时可用「恢复出厂接入」单独重置）。\n\n删除后无法恢复！'
+  )
+  if (!ok) return
+  wiping.value = true
+  try {
+    const res = await wipeAllData()
+    await project.refreshList()
+    await assets.refresh()
+    await refreshStorage()
+    const parts = [`项目 ${res.projects} 个`, `公共素材 ${res.library} 个`, `剧本 ${res.scripts} 篇`]
+    toast.success(`已清空：${parts.join('、')}${res.cache ? '，缓存已清理' : ''}`)
+  } catch (e: any) {
+    toast.error(e?.message || '清空失败，请再试一次')
+  } finally {
+    wiping.value = false
+  }
+}
+
+/* ---------- AI 能力配置备份 / 导入 ---------- */
+
+async function exportAIConfig() {
+  if (configBusy.value) return
+  configBusy.value = true
+  try {
+    const file = buildConfigBackup(settings.config)
+    const name = downloadConfigBackup(file)
+    toast.success(`已导出接入配置：${name}`)
+  } catch (e: any) {
+    toast.error(e?.message || '导出失败')
+  } finally {
+    configBusy.value = false
+  }
+}
+
+async function chooseAIConfigFile() {
+  if (configBusy.value) return
+  configBusy.value = true
+  try {
+    const text = await pickConfigBackupFile()
+    if (!text) return
+    pendingImport.value = parseConfigBackup(text)
+    importCaps.value = ALL_CAPABILITIES
+    importFileLabel.value = `备份时间 ${new Date(pendingImport.value.exportedAt || Date.now()).toLocaleString()}`
+  } catch (e: any) {
+    toast.error(e?.message || '这个文件读不了')
+  } finally {
+    configBusy.value = false
+  }
+}
+
+function toggleImportCap(cap: ConfigCapability) {
+  const list = importCaps.value
+  importCaps.value = list.includes(cap) ? list.filter((c) => c !== cap) : [...list, cap]
+}
+
+async function confirmImportAIConfig() {
+  if (!pendingImport.value || configBusy.value) return
+  if (!importCaps.value.length) {
+    toast.warn('至少选择一项能力再导入')
+    return
+  }
+  configBusy.value = true
+  try {
+    const res = await applyConfigBackup(settings, pendingImport.value, importCaps.value)
+    const parts: string[] = []
+    if (res.added) parts.push(`新增 ${res.added} 套接入`)
+    if (res.replaced) parts.push(`覆盖 ${res.replaced} 套同名接入`)
+    if (res.extras) parts.push(`附带配置 ${res.extras} 项`)
+    toast.success(`导入完成：${parts.join('，') || '没有可导入的条目'}`)
+    pendingImport.value = null
+    importFileLabel.value = ''
+  } catch (e: any) {
+    toast.error(e?.message || '导入失败')
+  } finally {
+    configBusy.value = false
+  }
+}
+
+function cancelImportAIConfig() {
+  pendingImport.value = null
+  importFileLabel.value = ''
+}
+
+function importCapCount(cap: ConfigCapability): number {
+  const src = pendingImport.value?.settings as any
+  if (!src) return 0
+  const map: Record<string, string> = {
+    llm: 'llms',
+    vision: 'visions',
+    image: 'images',
+    tts: 'ttsProfiles',
+    music: 'musics',
+    video: 'videos'
+  }
+  if (map[cap]) return Array.isArray(src[map[cap]]) ? src[map[cap]].length : 0
+  if (cap === 'comfy') return pendingImport.value?.extras?.['ai-cut:comfy-other-workflows'] ? 1 : 0
+  if (cap === 'zealman') return src.zealmanBaseUrl ? 1 : 0
+  if (cap === 'autodl') return src.autodlToken ? 1 : 0
+  return 0
+}
+
+async function resetAIConfigAll() {
+  if (configBusy.value) return
+  const ok = confirm(
+    '恢复出厂接入会清掉所有模型地址、Key、自定义模型清单与导演手册，只留内置默认地址。\n项目、素材、剧本不受影响。\n\n确定继续吗？'
+  )
+  if (!ok) return
+  configBusy.value = true
+  try {
+    await resetAIConfig(settings)
+    toast.success('已恢复出厂接入，Key 已清空')
+  } catch (e: any) {
+    toast.error(e?.message || '重置失败')
+  } finally {
+    configBusy.value = false
+  }
+}
+
+function describePending(): string {
+  return pendingImport.value ? describeBackup(pendingImport.value) : ''
 }
 
 function formatSize(bytes: number) {
@@ -301,16 +487,7 @@ function formatSize(bytes: number) {
   return `${b.toFixed(1)} ${units[i]}`
 }
 
-const assetStats = computed(() => {
-  const stats = { image: 0, video: 0, audio: 0, total: 0 }
-  for (const a of assets.all) {
-    if (a.kind === 'image') stats.image++
-    if (a.kind === 'video') stats.video++
-    if (a.kind === 'audio') stats.audio++
-    stats.total++
-  }
-  return stats
-})
+const assetStats = ref({ image: 0, video: 0, audio: 0, total: 0 })
 
 const storagePct = computed(() => {
   if (!storage.value.quota) return 0
@@ -644,26 +821,89 @@ function navReady(id: SettingsSection) {
             </div>
             <div class="storage-bar"><div class="storage-bar-fill" :style="{ width: storagePct + '%' }" /></div>
             <div class="storage-info">
-              <span>已用 {{ formatSize(storage.usage) }} / 总配额 {{ formatSize(storage.quota) }}</span>
-              <span>{{ storagePct.toFixed(1) }}%</span>
+              <span>{{ isDesktop() ? '保存目录已用' : '本应用数据' }} {{ formatSize(storage.usage) }}</span>
+              <span v-if="storage.quota">{{ isDesktop() ? '可用共' : '浏览器配额' }} {{ formatSize(storage.quota) }}</span>
+              <span v-else>—</span>
+            </div>
+            <div v-if="breakdown" class="ss breakdown">
+              <div><b>{{ formatSize(breakdown.projects) }}</b><span>项目</span></div>
+              <div><b>{{ formatSize(breakdown.library) }}</b><span>公共素材库</span></div>
+              <div><b>{{ formatSize(breakdown.scripts) }}</b><span>剧本库</span></div>
+              <div><b>{{ formatSize(breakdown.total) }}</b><span>合计</span></div>
             </div>
             <div class="ss">
               <div><b>{{ assetStats.image }}</b><span>图片</span></div>
               <div><b>{{ assetStats.video }}</b><span>视频</span></div>
               <div><b>{{ assetStats.audio }}</b><span>音频</span></div>
-              <div><b>{{ assetStats.total }}</b><span>合计</span></div>
+              <div><b>{{ assetStats.total }}</b><span>素材总数</span></div>
+            </div>
+            <div class="acts storage-refresh">
+              <button type="button" class="mini" @click="refreshStorage">重新统计</button>
+            </div>
+          </section>
+
+          <section class="panel cfgbak">
+            <h2>AI 能力配置</h2>
+            <p class="card-desc">
+              语言模型、视觉、生图、配音、音乐、视频的地址与 Key，连同 ComfyUI、AutoDL、Zealman
+              和创作偏好，可以打包成一个文件带走。换电脑或重装后导入即可继续用，不用一个个重填。
+            </p>
+            <div class="acts">
+              <button type="button" class="mini" :disabled="configBusy" @click="exportAIConfig">
+                导出配置备份
+              </button>
+              <button type="button" class="mini" :disabled="configBusy" @click="chooseAIConfigFile">
+                从文件导入配置
+              </button>
+              <button type="button" class="danger" :disabled="configBusy" @click="resetAIConfigAll">
+                恢复出厂接入
+              </button>
+            </div>
+            <p class="cfgbak-tip">
+              备份文件里含明文 Key，别传到公共网盘。项目、图片、视频不在这份备份里，走下面的「导出所有项目」。
+            </p>
+
+            <div v-if="pendingImport" class="cfg-pick">
+              <div class="cfg-pick-head">
+                <b>选择要导入的能力</b>
+                <span>{{ importFileLabel }}</span>
+              </div>
+              <p class="cfg-pick-sum">
+                文件里有：{{ describePending() || '没有可读的接入条目' }}
+              </p>
+              <div class="cfg-caps">
+                <button
+                  v-for="cap in CAPABILITIES"
+                  :key="cap.id"
+                  type="button"
+                  class="cfg-cap"
+                  :class="{ on: importCaps.includes(cap.id) }"
+                  @click="toggleImportCap(cap.id)"
+                >
+                  <span class="cfg-cap-name">{{ cap.label }}</span>
+                  <span class="cfg-cap-num">{{ importCapCount(cap.id) || '—' }}</span>
+                </button>
+              </div>
+              <div class="acts">
+                <button type="button" class="mini" :disabled="configBusy" @click="confirmImportAIConfig">
+                  导入选中的 {{ importCaps.length }} 项
+                </button>
+                <button type="button" class="link" @click="cancelImportAIConfig">取消</button>
+              </div>
             </div>
           </section>
 
           <section class="panel">
             <h2>备份与清理</h2>
             <p class="card-desc">
-              导出会把所有项目打包成一个文件，拿到别的电脑上导入就能接着用；清空会连素材一起删除，删之前想清楚。
+              导出会把所有项目打包成一个文件，拿到别的电脑上导入就能接着用；从文件导入支持多选，单个项目文件（含只带架构与提示词的版本）也能直接导进来。清空会删掉全部项目、公共素材库和剧本库，模型配置会保留。
             </p>
             <div class="acts">
               <button type="button" class="mini" @click="exportProjectData">导出所有项目</button>
               <button type="button" class="mini" @click="importProjectData">从文件导入</button>
-              <button type="button" class="danger" @click="clearAll">清空所有数据</button>
+              <button type="button" class="danger" :disabled="wiping" @click="clearAll">
+                {{ wiping ? '正在清空…' : '清空所有数据' }}
+              </button>
             </div>
           </section>
 
@@ -1116,6 +1356,73 @@ function navReady(id: SettingsSection) {
   font-size: 11px;
   color: var(--color-text-4);
 }
+.storage-refresh {
+  margin-top: 12px;
+}
+.ss.breakdown {
+  margin-bottom: 8px;
+}
+.cfgbak-tip {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--color-text-4);
+}
+.cfg-pick {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 4px;
+  background: #141416;
+}
+.cfg-pick-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.cfg-pick-head span {
+  font-size: 11px;
+  color: var(--color-text-4);
+}
+.cfg-pick-sum {
+  margin: 0 0 10px;
+  font-size: 11.5px;
+  color: var(--color-text-3);
+}
+.cfg-caps {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.cfg-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #26262b;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-text-3);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.cfg-cap.on {
+  border-color: #3a3a42;
+  background: #1e1e22;
+  color: var(--color-text-1);
+}
+.cfg-cap-name {
+  font-weight: 550;
+}
+.cfg-cap-num {
+  font-size: 11px;
+  color: var(--color-text-4);
+}
 .about-row {
   display: flex;
   justify-content: space-between;
@@ -1212,6 +1519,9 @@ function navReady(id: SettingsSection) {
 :root[data-theme='light'] .mini { background: var(--nb-fill-3); color: var(--nb-t1); }
 :root[data-theme='light'] .danger:hover { background: var(--nb-danger-soft); }
 :root[data-theme='light'] .diag { background: var(--nb-bg-2); }
+:root[data-theme='light'] .cfg-pick { background: var(--nb-bg-2); }
+:root[data-theme='light'] .cfg-cap { border-color: var(--nb-line, #e4e4e8); color: var(--nb-t2); }
+:root[data-theme='light'] .cfg-cap.on { border-color: var(--nb-t3, #b8b8c0); background: var(--nb-fill-2); color: var(--nb-t1); }
 :root[data-theme='light'] .ss { background: var(--nb-bg-2); }
 :root[data-theme='light'] .card { background: var(--nb-bg-2); }
 :root[data-theme='light'] .path { background: var(--nb-bg-2); color: var(--nb-t2); }

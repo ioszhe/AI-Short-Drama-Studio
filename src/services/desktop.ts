@@ -12,6 +12,10 @@ export type DesktopAPI = {
   writeBuffer: (filePath: string, data: ArrayBuffer) => Promise<void>
   exists: (filePath: string) => Promise<boolean>
   remove: (filePath: string) => Promise<void>
+  /** 统计目录真实占用（递归累加文件大小）；depth 为递归层数 */
+  measureDir: (target: string, depth?: number) => Promise<{ bytes: number; files: number }>
+  /** 列出目录下的子目录绝对路径 */
+  listDirs: (target: string) => Promise<string[]>
   join: (...parts: string[]) => Promise<string>
   pickFiles: (filters?: { name: string; extensions: string[] }[]) => Promise<string[]>
   importLocalFiles: (opts?: {
@@ -52,6 +56,7 @@ export type DesktopAPI = {
     timeoutMs?: number
   }) => Promise<{ status: number; ok: boolean; text: string }>
   downloadToTemp: (url: string) => Promise<string>
+  ensureFFmpegCore: () => Promise<{ jsPath: string; wasmPath: string; cached: boolean }>
   dbPath: () => Promise<string>
   kvGet: (key: string) => Promise<string | null>
   kvSet: (key: string, value: string) => Promise<void>

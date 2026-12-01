@@ -340,7 +340,6 @@ function downloadProjectJson() {
         <p>每一步的图片、视频都会存下来。重新生成只换当前选用，旧文件仍在这里。</p>
       </div>
       <div class="head-actions">
-        <GradientButton type="ghost" @click="router.push('/')">← 返回</GradientButton>
         <GradientButton type="secondary" icon="📥" @click="downloadProjectJson">
           导出项目 JSON
         </GradientButton>

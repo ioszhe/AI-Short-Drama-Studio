@@ -1,4 +1,4 @@
-/** 轻量 Markdown → HTML（标题 / 列表 / 加粗），输出已转义，可直接 v-html。 */
+/** 轻量 Markdown → HTML（标题 / 列表 / 加粗 / ``` 围栏代码块），输出已转义，可直接 v-html。 */
 
 function escapeHtml(s: string) {
   return s
@@ -36,6 +36,22 @@ export function markdownToHtml(md: string): string {
 
   while (i < lines.length) {
     const line = lines[i]
+    // ``` 围栏代码块：收拢到结束围栏为止；流式场景下没有结束围栏就吃到结尾
+    const fence = line.match(/^\s*```(.*)$/)
+    if (fence) {
+      closeLists()
+      const lang = fence[1].trim()
+      const code: string[] = []
+      i++
+      while (i < lines.length && !/^\s*```\s*$/.test(lines[i])) {
+        code.push(lines[i])
+        i++
+      }
+      i++ // 跳过结束围栏（可能不存在）
+      const cls = lang ? ` class="lang-${escapeHtml(lang)}"` : ''
+      out.push(`<pre><code${cls}>${escapeHtml(code.join('\n'))}</code></pre>`)
+      continue
+    }
     if (/^---+$/.test(line.trim())) {
       closeLists()
       out.push('<hr />')
@@ -92,7 +108,8 @@ export function markdownToHtml(md: string): string {
       !/^#{1,3}\s/.test(lines[i]) &&
       !/^\s*[-*]\s+/.test(lines[i]) &&
       !/^\s*\d+\.\s+/.test(lines[i]) &&
-      !/^---+$/.test(lines[i].trim())
+      !/^---+$/.test(lines[i].trim()) &&
+      !/^\s*```/.test(lines[i])
     ) {
       para.push(lines[i])
       i++
