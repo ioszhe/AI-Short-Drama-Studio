@@ -255,15 +255,24 @@ export function getAutoImageConfig(refCount: number, modelOverride?: string) {
     const t2i = byId('svc_mwudvmux_eyrp') || findByName(/t2i|文生图/i)
     return t2i ? toConfig(t2i) : base
   }
-  // 1 张：仅当前是文生档时切到单图参考生；已是参考生档保持不动
-  if (refCount === 1) {
-    if (kind !== 't2i') return base
+  // 1 张且当前选的是 i2i 图生档：保持 i2i 图生，不走参考生。
+  // 其余有参考图的情况（含选 t2i/r2i 时的 1 张、以及 >1 张）都落到下面按数量精确匹配的参考生档。
+  if (refCount === 1 && kind === 'i2i') {
     const i2i = byId('svc_mwufowuv_nl5e') || findByName(/i2i/i)
     return i2i ? toConfig(i2i) : base
   }
   const n = Math.min(7, refCount)
-  const profile = byId(`svc_h3_r2i_${n}img`)
-  return profile ? toConfig(profile) : base
+  const imageSlotCount = (p: any) =>
+    ((p?.adapter?.inputMap?.bindings || []) as any[]).filter((b) => b?.role === 'image').length
+  // 优先按 image 槽位数精确匹配：用户自定义 ID 的 r2i 档（如 svc_mx21xxx /
+  // “H3图生图·n张参考”）对不上硬编码的 svc_h3_r2i_{n}img，靠槽位数才能选中精确档；
+  // 官方固定 ID 的档位槽位数也正好等于 n，同样命中。
+  const all: any[] = settings?.images || []
+  const exact = byId(`svc_h3_r2i_${n}img`) // 官方固定 ID 的最高优先
+    || all.find((p: any) => h3ProfileKind(p, 'image') === 'r2i' && imageSlotCount(p) === n && /\d+张参考/.test(`${p?.name || ''}`))
+    || all.find((p: any) => h3ProfileKind(p, 'image') === 'r2i' && imageSlotCount(p) === n)
+    || all.find((p: any) => imageSlotCount(p) === n)
+  return exact ? toConfig(exact) : base
 }
 
 /**
@@ -286,14 +295,24 @@ export function getAutoVideoProfileId(refCount: number, currentId?: string): str
     const t2v = byId('vid_mwufyl59_49fa') || findByName(/t2v|文生视频/i)
     return t2v?.id || currentId
   }
-  if (refCount === 1) {
-    if (kind !== 't2v') return currentId
+  // 1 张且当前选的是 i2v 图生视频档：保持 i2v 图生，不走参考生。
+  // 其余有参考图的情况（含选 t2v/r2v 时的 1 张、以及 >1 张）都落到下面按数量精确匹配的参考生档。
+  if (refCount === 1 && kind === 'i2v') {
     const i2v = byId('vid_mwufx033_q2jl') || findByName(/i2v/i)
     return i2v?.id || currentId
   }
   const n = Math.min(7, refCount)
-  const targetId = `vid_h3_r2v_${n}img`
-  return byId(targetId) ? targetId : currentId
+  const imageSlotCount = (p: any) =>
+    ((p?.adapter?.inputMap?.bindings || []) as any[]).filter((b) => b?.role === 'image').length
+  // 与生图同理：用户自定义 ID 的 r2v 档对不上硬编码的 vid_h3_r2v_{n}img，
+  // 必须按 image 槽位数精确匹配到“n 张参考”档；否则会回落到当前 h3-r2v
+  // 通用档（7 槽但无 length 时长绑定），被 comfyui 判为“未找到明确的时长入口”。
+  const all: any[] = settings?.videos || []
+  const exact = byId(`vid_h3_r2v_${n}img`)
+    || all.find((p: any) => h3ProfileKind(p, 'video') === 'r2v' && imageSlotCount(p) === n && /\d+张参考/.test(`${p?.name || ''}`))
+    || all.find((p: any) => h3ProfileKind(p, 'video') === 'r2v' && imageSlotCount(p) === n)
+    || all.find((p: any) => imageSlotCount(p) === n)
+  return exact?.id || currentId
 }
 
 /**
