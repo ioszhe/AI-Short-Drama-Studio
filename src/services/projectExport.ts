@@ -15,10 +15,10 @@
  * （image_ / video_ / audio_ 前缀 id），两者取并集，避免节点引用的素材漏掉。
  */
 import { toRaw } from 'vue'
-import type { Asset, Project, ScriptDoc } from '@/types'
+import type { Asset, AssetKind, Project, ScriptDoc } from '@/types'
 import { list, get, put, loadThumbBlob } from './storage/idb'
 import * as idb from './storage/idb'
-import { isDesktop, desktop, blobFromPath } from './desktop'
+import { isDesktop, desktop, blobFromPath, assetFileUrl } from './desktop'
 import * as fsStore from './storage/fs'
 import * as scriptStore from './storage/scripts'
 
@@ -35,6 +35,24 @@ export interface ProjectExportFile {
   assets: ExportedAsset[]
   thumbs: { id: string; dataUrl: string }[]
   scripts: { id: string; meta: ScriptDoc; markdown: string }[]
+  /** 素材资源地址清单（不含二进制）：精简导出用，让人知道素材在哪、叫什么 */
+  assetRefs?: AssetRef[]
+}
+
+/** 素材资源地址：指向磁盘上的实际文件（桌面端），Web 端只有元信息 */
+export interface AssetRef {
+  id: string
+  kind: AssetKind
+  filename: string
+  mimeType: string
+  size: number
+  prompt?: string
+  /** 相对项目目录的路径，如 assets/images/xxx.png */
+  fileRelPath?: string
+  /** 绝对路径（桌面端） */
+  absPath?: string
+  /** 可直接访问的本地资源 URL（桌面端 aicuts:// 协议） */
+  url?: string
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -142,14 +160,68 @@ async function desktopScripts(id: string): Promise<ProjectExportFile['scripts']>
   return out
 }
 
+/** 素材元信息 → 资源地址清单（不带二进制） */
+function toAssetRef(meta: Asset, extra: Partial<AssetRef> = {}): AssetRef {
+  return {
+    id: meta.id,
+    kind: meta.kind,
+    filename: meta.filename,
+    mimeType: meta.mimeType,
+    size: meta.size,
+    prompt: meta.prompt,
+    fileRelPath: meta.fileRelPath,
+    ...extra
+  }
+}
+
+/**
+ * 桌面端素材资源地址清单：绝对路径 + aicuts:// 可访问 URL。
+ * 只写地址，不搬文件，导出体积仍是 KB 级。
+ */
+async function desktopAssetRefs(
+  dir: string,
+  rows: (Asset & { fileRelPath?: string })[],
+  wanted: Set<string>
+): Promise<AssetRef[]> {
+  const refs: AssetRef[] = []
+  for (const row of rows) {
+    if (!wanted.has(row.id)) continue
+    const abs = row.fileRelPath ? await desktop().join(dir, row.fileRelPath) : undefined
+    const exists = abs ? await desktop().exists(abs) : false
+    refs.push(
+      toAssetRef(row, {
+        absPath: exists ? abs : undefined,
+        url: exists ? assetFileUrl(abs!) : undefined
+      })
+    )
+  }
+  return refs
+}
+
+/** Web 端素材资源地址清单：只有元信息，没有磁盘路径 */
+async function webAssetRefs(id: string, wanted: Set<string>): Promise<AssetRef[]> {
+  const refs: AssetRef[] = []
+  for (const asset of await list<Asset & { blob?: Blob }>('assets')) {
+    if (!wanted.has(asset.id)) continue
+    const { blob: _blob, ...meta } = asset
+    refs.push(toAssetRef(meta as Asset))
+  }
+  return refs
+}
+
 /** 桌面端项目导出：项目在 project.json，素材在 assets/ 下，导出时逐个转 dataURL */
 async function exportDesktopProject(id: string, slashOnly = false): Promise<ProjectExportFile> {
   const project = await fsStore.loadProject(id)
   if (!project?.folderPath) throw new Error('项目不存在或已被删除')
   const dir = project.folderPath
 
-  // 精简模式：只导架构与提示词，不碰素材目录
+  // 精简模式：只导架构与提示词 + 素材资源地址清单，不搬素材文件
   if (slashOnly) {
+    const wanted = new Set<string>([...collectReferencedAssetIds(plain(project))])
+    const rows = await desktopAssetRows(dir)
+    for (const row of rows) {
+      if (row.projectId === id) wanted.add(row.id)
+    }
     return {
       format: 'ai-cut-project',
       version: 1,
@@ -157,7 +229,8 @@ async function exportDesktopProject(id: string, slashOnly = false): Promise<Proj
       project: slimProject(project),
       assets: [],
       thumbs: [],
-      scripts: await desktopScripts(id)
+      scripts: await desktopScripts(id),
+      assetRefs: await desktopAssetRefs(dir, rows, wanted)
     }
   }
 
@@ -216,6 +289,10 @@ export async function exportProjectToFile(id: string, opts?: { textOnly?: boolea
 
         if (textOnly) {
           const scriptRows = await list<{ id: string; meta: ScriptDoc; markdown: string }>('scripts')
+          const wanted = new Set<string>([...collectReferencedAssetIds(plain(project))])
+          for (const asset of await list<Asset>('assets')) {
+            if (asset.projectId === id) wanted.add(asset.id)
+          }
           return {
             format: 'ai-cut-project' as const,
             version: 1 as const,
@@ -225,7 +302,8 @@ export async function exportProjectToFile(id: string, opts?: { textOnly?: boolea
             thumbs: [],
             scripts: scriptRows
               .filter((row) => row?.meta?.projectId === id)
-              .map((row) => ({ id: row.id, meta: plain(row.meta), markdown: row.markdown ?? '' }))
+              .map((row) => ({ id: row.id, meta: plain(row.meta), markdown: row.markdown ?? '' })),
+            assetRefs: await webAssetRefs(id, wanted)
           }
         }
 

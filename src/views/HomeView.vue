@@ -253,13 +253,13 @@ async function exportProject(id: string) {
   }
 }
 
-/** 只导架构：分镜/人物/场景的提示词与设置，不含任何素材二进制 */
+/** 只导架构：分镜/人物/场景的提示词与设置，外加素材资源地址清单，不含任何素材二进制 */
 async function exportProjectText(id: string) {
   if (exportingTextId.value) return
   exportingTextId.value = id
   try {
     await exportProjectToFile(id, { textOnly: true })
-    toast.success('已导出项目架构与提示词（不含素材）')
+    toast.success('已导出项目架构与提示词（含素材资源地址，不含素材文件）')
   } catch (e: any) {
     toast.error('导出失败：' + (e?.message || '未知错误'))
   } finally {
@@ -717,7 +717,7 @@ async function moveSelectedLibrary() {
                 </button>
                 <button
                   class="proj-folder"
-                  title="只导架构与提示词（不含素材，体积小）"
+                  title="只导架构与提示词（含素材资源地址，不含素材文件，体积小）"
                   :disabled="exportingTextId === p.id"
                   @click="exportProjectText(p.id)"
                 >
