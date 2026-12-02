@@ -44,4 +44,6 @@ cordis.patch.yml.*
 !.codegraph/.gitignore
 # 逆向导入工具备份
 tools/*.bak_*
+# 本地临时测试产物
+tmp/
 
