@@ -285,10 +285,12 @@ function subjectSheetEn(id) {
   const look = SUBJECT_LOOK_EN[id]
   if (!look) return undefined
   return [
-    'Character design sheet, three views (front / side / back) side by side, full body, neutral standing pose, plain pure white background, no props, no scene.',
+    '[16:9] A multi-view character styling board: one complete widescreen plate on a seamless pure white background (#FFFFFF), thin light-grey divider lines (white lines are invisible on white), no text, no watermark, no logos.',
+    'Layout: on the left, two side-by-side cells - full-body front view and full-body back view, both in a neutral standing posture, head to footwear fully in frame; in the center, one cell - a front facial close-up, front view at eye level, enlarged head and shoulders, slightly weathered look, focusing on the eyes and eyelashes, sharp facial features, visible skin texture and pores, crisp focus, no blur and no depth-of-field softness; on the right, a two-column by three-row grid of six detail close-ups (read row by row): row 1 left three-quarter face and right three-quarter face, row 2 bag and clasp plus boots and leg wraps, row 3 back-of-head hairstyle plus collar and wrist guards. Detail objects must come only from the clothing and accessories actually present in the identity description; add nothing invented.',
     `Identity: ${look}.`,
-    'Same person in every view: identical face, hairstyle, outfit and body proportions across all three views.',
-    `Photorealistic cinematic style: natural skin texture, soft studio lighting, sharp focus. ${STYLE_TAIL}`,
+    'Every cell must show the same person with the same makeup and hairstyle, the same outfit and accessories, and the same color palette; the face in the close-up and in every view is the same face. Lock the gender and age range to the identity description, never substitute them.',
+    'Strictly exclude styling that contradicts the identity description: platinum or white-tailored gowns, hair crowns, long loose hair, jewelry, and any feminized or masculinized substitution; no prop breakdown diagrams, no unrelated figures.',
+    `Photorealistic cinematic style: natural skin texture, soft side lighting, sharp focus. ${STYLE_TAIL}`,
   ].join('\n')
 }
 const PROP_SHEET_EN = {
