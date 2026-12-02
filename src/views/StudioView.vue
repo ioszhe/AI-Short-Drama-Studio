@@ -657,6 +657,51 @@ async function generateAllNow() {
   }
 }
 
+/**
+ * 一键把当前项目所有已生成的图/视频产物标为「待补缺重生成」。
+ * 与单节点「删除此图·待补缺重生成」同一套 pendingRegen 机制：assetId、参考图槽位、
+ * 顺序全部保留，文件不物理删除；随后点「一键生成」即可按补缺逻辑全部重画。
+ * 判缺认的就是这些 id，和 runner.ts runFillGroup 保持一致。
+ */
+function regenerableMediaNodeIds(): string[] {
+  const p = project.current
+  if (!p?.canvas) return []
+  const prefixes = [
+    'subject:',
+    'prop:',
+    'scene:',
+    'shotBoard:',
+    'shotImage:',
+    'shotFrames:',
+    'shotVideo:'
+  ]
+  return p.canvas.nodes
+    .filter((n) => {
+      if (!prefixes.some((prefix) => n.id.startsWith(prefix))) return false
+      return Boolean(canvasNodeOutputAssetId(p, n)) || Boolean(n.data.pendingRegen)
+    })
+    .map((n) => n.id)
+}
+
+async function markAllMediaForRegen() {
+  if (generatingAll.value || optimizingAll.value) return
+  const ids = regenerableMediaNodeIds()
+  if (!ids.length) {
+    toast.warn('当前项目没有可重新生成的图/视频产物')
+    return
+  }
+  const ok = confirm(
+    `将把 ${ids.length} 个图/视频产物标记为「待重生成」。\n` +
+      `顺序、参考图和素材文件都保留不变，点「一键生成」后这些产物会全部重新生成。\n\n确定继续？`
+  )
+  if (!ok) return
+  for (const id of ids) {
+    project.patchCanvasNode(id, { pendingRegen: true })
+  }
+  await project.save()
+  toast.success(`已标记 ${ids.length} 个产物待重生成，点「一键生成」即可全部重画`)
+}
+
 async function optimizeAllPrompts() {
   const p = project.current
   if (!p?.canvas || optimizingAll.value) return
@@ -1282,6 +1327,16 @@ function goClassic() {
         {{ generatingAll ? `生成中 ${generateAllProgress}` : '一键生成' }}
       </button>
       <button
+        class="bulk-regen-btn"
+        type="button"
+        :disabled="generatingAll || optimizingAll"
+        title="把当前项目所有图/视频产物标记为待重生成，再点「一键生成」即可全部重画"
+        @click="markAllMediaForRegen"
+      >
+        <CanvasToolbarIcon name="trash" :size="15" />
+        一键删除全部
+      </button>
+      <button
         class="bulk-optimize-btn"
         type="button"
         :disabled="optimizingAll"
@@ -1712,6 +1767,26 @@ function goClassic() {
   background: color-mix(in srgb, var(--nb-success) 24%, transparent);
 }
 .bulk-generate-btn:disabled { opacity: .65; cursor: not-allowed; }
+.bulk-regen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--nb-danger, #ff6b6b);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--nb-danger, #ff6b6b) 10%, transparent);
+  color: var(--nb-danger, #ff6b6b);
+  font-size: 11px;
+  white-space: nowrap;
+  transition: background 0.18s ease, color 0.18s ease;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.bulk-regen-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--nb-danger, #ff6b6b) 22%, transparent);
+}
+.bulk-regen-btn:disabled { opacity: .65; cursor: not-allowed; }
 .empty-hint {
   position: absolute;
   inset: 0;
