@@ -482,8 +482,9 @@ function createWindow() {
 }
 
 /**
- * 应用菜单：Reload / Force Reload / Toggle Developer Tools 用真实 role 实现，
- * 由 Electron 原生派发到聚焦窗口，保证始终生效。
+ * 应用菜单：编辑（撤销/重做/剪切/复制/粘贴/全选）与视图/窗口项都用真实 role 实现，
+ * 由 Electron 原生派发到聚焦窗口，保证输入框的 Cmd/Ctrl+A/C/V/X/Z 快捷键始终生效。
+ * 自定义菜单会覆盖 Electron 默认菜单，缺少编辑 role 时这些快捷键会全部失效。
  * Windows/Linux 下窗口仍是 autoHideMenuBar + 隐藏菜单栏（Alt 呼出），外观不变。
  */
 function buildAppMenu(): void {
@@ -492,6 +493,19 @@ function buildAppMenu(): void {
     ...(isMac
       ? ([{ label: app.name, submenu: [{ role: 'about' }, { type: 'separator' }, { role: 'quit' }] }] as MenuItemConstructorOptions[])
       : []),
+    {
+      label: isMac ? '编辑' : 'Edit',
+      submenu: [
+        { role: 'undo' },
+        { role: 'redo' },
+        { type: 'separator' },
+        { role: 'cut' },
+        { role: 'copy' },
+        { role: 'paste' },
+        { type: 'separator' },
+        { role: 'selectAll' }
+      ]
+    },
     {
       label: isMac ? '视图' : 'View',
       submenu: [

@@ -14,6 +14,7 @@ defineProps<{
     | 'script'
     | 'newCanvas'
     | 'generate'
+    | 'trash'
   size?: number
 }>()
 </script>
@@ -32,6 +33,7 @@ defineProps<{
     <template v-else-if="name === 'script'"><path d="M6.5 3.5h7L18 8v12.5a1 1 0 0 1-1 1H6.5a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" /><path d="M13.5 3.5V8H18M9 13h6M9 17h4" /></template>
     <template v-else-if="name === 'newCanvas'"><rect x="4" y="4.5" width="16" height="15" rx="2" /><path d="M12 8.5v7M8.5 12h7" /></template>
     <template v-else-if="name === 'generate'"><circle cx="12" cy="12" r="8.5" /><path d="m10.2 8.6 5.3 3.4-5.3 3.4Z" /></template>
+    <template v-else-if="name === 'trash'"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 12.5h10L18 7M10 11v5M14 11v5" /></template>
     <template v-else><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5" /></template>
   </svg>
 </template>
